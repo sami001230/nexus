@@ -1,103 +1,124 @@
-<div align="center">
+<p align="center">
+  <img src="assets/banner.jpg" alt="NexusLink Banner" width="100%" />
+</p>
 
-# NexusLink `v1.0.0`
+<div dir="rtl" align="center">
 
-**Next-Generation Multi-Transport Anti-DPI VPN, Zeron DNS Tunnel & P2P Mesh Platform**
+# نکسوس‌لینک (`NexusLink v1.0.0`)
 
-[![Release](https://img.shields.io/badge/Release-v1.0.0-10B981?style=for-the-badge&logo=github)](https://github.com/sami001230/nexus/releases/tag/v1.0.0)
-[![License](https://img.shields.io/badge/License-Closed--Source%20Proprietary-EF4444?style=for-the-badge)](LICENSE)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android%20%7C%20Linux-3B82F6?style=for-the-badge)](https://github.com/sami001230/nexus/releases)
-[![Changelog](https://img.shields.io/badge/Changelog-v1.0.0-6366F1?style=for-the-badge)](CHANGELOG.md)
+**نسل جدید پلتفرم ارتباطی امن، سریع و یکپارچه برای عبور از محدودیت‌های شبکه**
 
-**Languages:** **English** | [فارسی (Persian)](README.fa.md) | [Русский (Russian)](README.ru.md)
+[![Release](https://img.shields.io/badge/نسخه-v1.0.0-10B981?style=flat-square)](https://github.com/sami001230/nexus/releases/tag/v1.0.0)
+[![License](https://img.shields.io/badge/License-EULA%20%7C%20All%20Rights%20Reserved-1E293B?style=flat-square)](LICENSE)
+[![Platforms](https://img.shields.io/badge/پلتفرم‌ها-Windows%20%7C%20Android%20%7C%20Linux-0EA5E9?style=flat-square)](https://github.com/sami001230/nexus/releases)
+[![Changelog](https://img.shields.io/badge/تغییرات-Changelog-6366F1?style=flat-square)](CHANGELOG.md)
+
+**زبان صفحه:** **فارسی** · [English](README.en.md) · [Русский](README.ru.md)
 
 </div>
 
 ---
 
-## Downloads (`v1.0.0`)
+<div dir="rtl">
 
-> All release binaries are hosted on **[GitHub Releases](https://github.com/sami001230/nexus/releases/tag/v1.0.0)** (clean repository with zero source files).
+## ✨ معرفی NexusLink
 
-| Platform | Package | Download |
+**نکسوس‌لینک (`NexusLink`)** یک اکوسیستم کامل و مهندسی‌شده برای برقراری ارتباط آزاد، پایدار و پرسرعت است؛ جایی که سرور، پنل مدیریت تحت وب و اپلیکیشن‌های کلاینت به‌صورت کاملاً هماهنگ و از صفر برای عملکرد واقعی در شبکه‌های سخت طراحی شده‌اند.
+
+برخلاف هسته‌های سنتی که کاربر را درگیر فایل‌های پیچیده کانفیگ، ابزارهای متفرقه و افت سرعت آپلود یا نوسان پینگ می‌کنند، NexusLink تمام تجربه اتصال و مدیریت را در یک ساختار یکپارچه، سبک و آماده استفاده جمع کرده است:
+
+- **پایداری و سرعت واقعی**: بهینه‌سازی‌شده برای حفظ کیفیت دانلود و آپلود بدون افت ناگهانی و با کمترین نوسان (Jitter) و پینگ.
+- **مدیریت هوشمند و خودکار**: تطبیق خودکار با شرایط شبکه بدون نیاز به تنظیمات دستی پیچیده برای کاربر نهایی.
+- **پنل تحت وب اختصاصی**: مدیریت کامل سرور، کاربران، حجم و لینک‌های اشتراک به‌صورت پیش‌فرض از طریق پنل گرافیکی مدرن و سریع.
+- **اپلیکیشن‌های بومی و یکپارچه**: کلاینت رسمی برای **ویندوز** و **اندروید** با رابط کاربری تمیز و اتصال تک‌کلیکی.
+
+---
+
+## 📥 دانلود نسخه `v1.0.0`
+
+تمامی فایل‌های رسمی در بخش **[صفحه ریلیزها (GitHub Releases)](https://github.com/sami001230/nexus/releases/tag/v1.0.0)** منتشر شده‌اند:
+
+| پلتفرم | فایل | دریافت |
 | :--- | :--- | :--- |
-| **Windows x64 (GUI + Core)** | Portable App + `nexuslink-client.exe` | [![Download Windows](https://img.shields.io/badge/Download-Windows_x64_.zip-0078D6?style=flat-square&logo=windows)](https://github.com/sami001230/nexus/releases/download/v1.0.0/NexusLink-Windows-x64-v1.0.0.zip) |
-| **Android (Signed Release)** | Universal APK (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | [![Download Android](https://img.shields.io/badge/Download-Android_.apk-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/sami001230/nexus/releases/download/v1.0.0/NexusLink-Android-v1.0.0.apk) |
-| **Windows CLI** | Standalone CLI Client (`amd64`) | [![Download Windows CLI](https://img.shields.io/badge/Download-CLI_.exe-4B5563?style=flat-square)](https://github.com/sami001230/nexus/releases/download/v1.0.0/nexuslink-client-windows-amd64.exe) |
-| **Linux Server** | Standalone Server + Embedded Web Panel (`amd64`) | [![Download Linux Server](https://img.shields.io/badge/Download-Linux_Server-F59E0B?style=flat-square&logo=linux&logoColor=white)](https://github.com/sami001230/nexus/releases/download/v1.0.0/nexuslink-server-linux-amd64) |
-| **Checksums** | SHA-256 Verification Hashes | [![SHA256](https://img.shields.io/badge/Verify-SHA256SUMS.txt-111827?style=flat-square)](https://github.com/sami001230/nexus/releases/download/v1.0.0/SHA256SUMS.txt) |
+| **ویندوز (گرافیکی)** | بسته پرتابل ویندوز ۶۴ بیتی | [دانلود ZIP](https://github.com/sami001230/nexus/releases/download/v1.0.0/NexusLink-Windows-x64-v1.0.0.zip) |
+| **اندروید** | فایل نصب امضاشده (همه معماری‌ها) | [دانلود APK](https://github.com/sami001230/nexus/releases/download/v1.0.0/NexusLink-Android-v1.0.0.apk) |
+| **کلاینت خط فرمان** | نسخه CLI ویندوز ۶۴ بیتی | [دانلود EXE](https://github.com/sami001230/nexus/releases/download/v1.0.0/nexuslink-client-windows-amd64.exe) |
+| **سرور لینوکس** | باینری سرور + پنل وب داخلی | [دانلود Linux](https://github.com/sami001230/nexus/releases/download/v1.0.0/nexuslink-server-linux-amd64) |
+| **کنترل اصالت** | فایل هش‌های SHA-256 | [SHA256SUMS](https://github.com/sami001230/nexus/releases/download/v1.0.0/SHA256SUMS.txt) |
 
-View full release notes in **[CHANGELOG.md](CHANGELOG.md)** or visit **[GitHub Releases](https://github.com/sami001230/nexus/releases)**.
-
----
-
-## Key Capabilities
-
-- **Web Control Panel (Default Management Interface)**: Built-in native Go Web Panel with role-based access, live traffic telemetry, inbound toggles, user/subscription management, and custom URL path + Let's Encrypt HTTPS.
-- **Anti-DPI Multi-Transport Engine**: `StealthWG`, `StealthTCP`, `Opulent (Hybrid TCP+UDP)`, `XHTTP`, `WSS`, `ShadowTLS v3`, `H2MASQUE`, `OLCRTC`, and **Zeron DNS Tunnel**.
-- **Low-Jitter Pacing**: Hardware-friendly packet pacing enabled by default for stable upload/download throughput.
-- **P2P Mesh & Gaming Bridge**: Direct encrypted P2P rooms, chat, file transfer, and L3/L2 gaming LAN bridge.
-- **Hardened Subscriptions**: High-entropy `/sub/<sub_id>` endpoints exposing only active, enabled transports.
+> 📋 برای مشاهده جزئیات تغییرات این نسخه، **[فایل تغییرات (CHANGELOG)](CHANGELOG.md)** یا **[صفحه Releases](https://github.com/sami001230/nexus/releases)** را ببینید.
 
 ---
 
-## Server Quick Install (One-Line Installer)
+## ⚡ مقایسه NexusLink با Xray و Sing-box
 
-Run as `root` on Ubuntu / Debian (`x86_64` / `amd64`):
+| قابلیت | NexusLink | Xray | Sing-box |
+| :--- | :---: | :---: | :---: |
+| **پنل وب بومی و پیش‌فرض** | ✅ داخلی | ❌ نیاز به پنل جدا | ❌ نیاز به پنل جدا |
+| **نصب تک‌خطی + SSL خودکار** | ✅ ویزارد کامل | ❌ دستی | ❌ دستی |
+| **دستور مدیریت سرور (`nexus`)** | ✅ داخلی | ❌ ندارد | ❌ ندارد |
+| **کلاینت رسمی ویندوز و اندروید** | ✅ بومی | ❌ متفرقه | ⚠️ پایه |
+| **مدیریت ترافیک و پهنای باند** | ✅ هوشمند | ⚠️ دستی | ⚠️ دستی |
+| **ساده‌سازی برای کاربر عادی** | ✅ تک‌کلیکی | ❌ پیچیده | ❌ پیچیده |
+
+---
+
+## 🚀 نصب سریع سرور (تک‌خطی + ویزارد پنل تحت وب)
+
+روی سرور Ubuntu / Debian (`x86_64`) با دسترسی `root` دستور زیر را اجرا کنید:
+
+</div>
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh)
 ```
 
-### What the Installer Wizard Configures Automatically
-1. **Downloads & Verifies** `nexuslink-server-linux-amd64` against `SHA256SUMS.txt` from GitHub Releases.
-2. **Interactive Web Panel Wizard** (Default control plane):
-   - **Panel Port** (e.g. `8443`)
-   - **Panel URL Path** (e.g. `/` or `/panel/`)
-   - **Admin Username & Password** (auto-generates a strong password if left blank)
-   - **Domain & Real Valid SSL**: Verifies DNS `A` record against your server IP and automatically obtains a valid **Let's Encrypt** TLS certificate via `certbot`.
-3. **Systemd Service (`nexuslink.service`)** & **Live Health Check**: Starts the core daemon, checks listening sockets, verifies SSL expiry, and probes the Web Panel endpoint.
-4. **Installs Global `nexus` Command**: Manage your server anytime by simply typing `nexus`!
+<div dir="rtl">
+
+### ویزارد نصب خودکار چه کارهایی انجام می‌دهد؟
+1. **دریافت و اعتبارسنجی امن**: دانلود آخرین باینری رسمی از Releases و بررسی خودکار `SHA-256`.
+2. **تنظیم پنل تحت وب (رابط پیش‌فرض)**:
+   - انتخاب **پورت پنل** و **مسیر آدرس دلخواه (`Path`)**
+   - تعیین **نام کاربری و رمز عبور** (یا ساخت خودکار رمز قوی)
+   - **اتصال دامنه و دریافت گواهی SSL معتبر (Let's Encrypt)** به‌صورت خودکار
+3. **راه‌اندازی سرویس و تست سلامت زنده**: فعال‌سازی سرویس `systemd`، بررسی پورت‌های باز، اعتبار SSL و تست پاسخگویی پنل.
+4. **فعال‌سازی دستور `nexus`**: از این پس با تایپ `nexus` در ترمینال، منوی مدیریت هسته در دسترس شماست.
 
 ---
 
-## Server Management with `nexus`
+## 🛠️ مدیریت سرور با دستور `nexus`
 
-After installation, type `nexus` anywhere in your terminal to open the interactive control menu:
+</div>
 
 ```bash
 nexus
 ```
 
-Or run direct subcommands:
+<div dir="rtl">
 
-| Command | Description |
+| دستور سریع | کاربرد |
 | :--- | :--- |
-| `nexus status` | Check service health, Web Panel URL, SSL expiry, and open ports |
-| `nexus restart` | Restart the NexusLink core service |
-| `nexus logs` | Stream live systemd logs (`journalctl -u nexuslink -f`) |
-| `nexus panel` | Reconfigure Web Panel Port, URL Path, or Admin credentials |
-| `nexus ssl` | Issue or renew a Let's Encrypt SSL certificate for your domain |
-| `nexus update` | Download and apply the latest `v1.x` binary from GitHub Releases |
+| `nexus status` | نمایش وضعیت سرویس، آدرس پنل وب، اعتبار SSL و پورت‌ها |
+| `nexus restart` | راه‌اندازی مجدد هسته و پنل وب |
+| `nexus logs` | مشاهده لاگ‌های زنده سرور |
+| `nexus panel` | تغییر پورت، Path یا رمز عبور پنل |
+| `nexus ssl` | دریافت یا تمدید گواهی SSL واقعی برای دامنه |
+| `nexus update` | بروزرسانی خودکار هسته به آخرین نسخه |
 
-> **Default Workflow:** Open your configured Web Panel URL (`https://your-domain:8443/your-path/`) in any browser to manage inbounds, users, quotas, and subscription links.
-
----
-
-## Client Setup (Windows & Android)
-
-### Windows
-1. Download **[NexusLink-Windows-x64-v1.0.0.zip](https://github.com/sami001230/nexus/releases/download/v1.0.0/NexusLink-Windows-x64-v1.0.0.zip)** and extract it.
-2. Launch `nexuslink.exe` (use **Run as Administrator** for Full-Device TUN mode).
-3. Copy your subscription URL or connection link (`vless://`, `stealthwg://`, `opulent://`, `zeron://`, etc.) and click **Paste** in Home or Profiles.
-
-### Android
-1. Download and install **[NexusLink-Android-v1.0.0.apk](https://github.com/sami001230/nexus/releases/download/v1.0.0/NexusLink-Android-v1.0.0.apk)**.
-2. Import your subscription URL or node link and tap the NexusLink shield button to connect.
+> 💡 **توجه:** پس از نصب، مدیریت کاربران، اشتراک‌ها و تنظیمات سرور به‌صورت پیش‌فرض از طریق **پنل تحت وب** انجام می‌شود.
 
 ---
 
-## License & Copyright
+## 📱 راهنمای سریع کلاینت
 
-**Copyright (c) 2026 NexusLink. All Rights Reserved.**  
-This software is distributed strictly as **closed-source proprietary binaries**. Reverse engineering, decompilation, modification, or unauthorized redistribution is prohibited. See **[LICENSE](LICENSE)** for full legal terms.
+- **ویندوز**: فایل `NexusLink-Windows-x64-v1.0.0.zip` را استخراج کرده و `nexuslink.exe` را اجرا کنید (برای حالت TUN با دسترسی Administrator اجرا شود).
+- **اندروید**: فایل `NexusLink-Android-v1.0.0.apk` را نصب کنید، لینک اشتراک یا پروفایل خود را وارد کرده و دکمه اتصال را بزنید.
+
+---
+
+## 📄 لایسنس و مالکیت معنوی
+
+**کلیه حقوق این نرم‌افزار متعلق به NexusLink است (© 2026 NexusLink — All Rights Reserved).**  
+استفاده از نسخه‌های اجرایی منتشرشده تابع شرایط **[توافق‌نامه رسمی مجوز کاربر نهایی (EULA)](LICENSE)** است.
+
+</div>
