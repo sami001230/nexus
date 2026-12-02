@@ -1,0 +1,58 @@
+================================================================================
+NEXUSLINK PROPRIETARY AND CLOSED-SOURCE SOFTWARE LICENSE
+Copyright (c) 2026 NexusLink. All Rights Reserved.
+================================================================================
+
+IMPORTANT — READ CAREFULLY BEFORE DOWNLOADING, INSTALLING, OR USING THIS SOFTWARE.
+
+This Proprietary Software License Agreement ("License") is a legal agreement
+between you (either an individual or a single legal entity, "Licensee") and
+the copyright holder of NexusLink ("Licensor") governing your use of the
+compiled binary executables, installers, libraries, documentation, and related
+release artifacts of NexusLink v1.0.0 ("Software").
+
+1. PROPRIETARY OWNERSHIP & COPYRIGHT
+   The Software is proprietary and closed-source. All title, ownership rights,
+   intellectual property rights, trade secrets, and copyrights in and to the
+   Software (including all source code, architecture, protocols, cryptography
+   wrappers, user interfaces, graphics, and documentation) are and shall remain
+   the exclusive property of Licensor. This Software is licensed, not sold.
+
+2. LIMITED GRANT OF BINARY USE LICENSE
+   Subject to strict compliance with the terms of this License, Licensor grants
+   Licensee a limited, non-exclusive, non-transferable, revocable license to
+   download, install, and execute the unmodified compiled binary distributions
+   of the Software solely for lawful personal or internal operational use.
+
+3. STRICT RESTRICTIONS (CLOSED-SOURCE TERMS)
+   Licensee shall NOT, and shall not permit any third party to:
+   (a) Access, copy, distribute, publish, leak, or attempt to reconstruct the
+       source code of the Software;
+   (b) Reverse engineer, decompile, disassemble, decrypt, or otherwise attempt
+       to derive the source code, underlying algorithms, or protocol internals
+       of the Software;
+   (c) Modify, patch, repackage, translate, or create derivative works based on
+       the Software or its compiled binaries;
+   (d) Remove, alter, or obscure any copyright notices, trademarks, version
+       stamps, or proprietary legends contained in the Software;
+   (e) Sell, rent, lease, sublicense, or commercially redistribute the Software
+       without prior explicit written authorization from Licensor.
+
+4. TERMINATION
+   Without prejudice to any other rights, Licensor may terminate this License
+   immediately if Licensee fails to comply with any term or condition herein.
+   Upon termination, Licensee must cease all use of the Software and destroy
+   all copies in their possession.
+
+5. DISCLAIMER OF WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+6. LIMITATION OF LIABILITY
+   IN NO EVENT SHALL LICENSOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+   SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES ARISING OUT OF OR IN ANY WAY
+   OUT OF THE USE OF OR INABILITY TO USE THE SOFTWARE.
+
+For licensing inquiries or written permissions, contact the repository owner.
+================================================================================
