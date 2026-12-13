@@ -1,65 +1,50 @@
-<p align="center">
-  <img src="assets/banner.jpg" alt="NexusLink Banner" width="100%" />
-</p>
-
 <div align="center">
 
-# NexusLink (`v1.0.2`)
+<img src="./assets/social-preview.png" alt="NexusLink — Self-Hosted Low-Latency Tunnel Suite" width="100%" />
 
-**Единая платформа защищённого соединения со стабильным пингом и автоматической настройкой**
+# NexusLink
 
-[![Release](https://img.shields.io/badge/Версия-v1.0.2-10B981?style=flat-square)](https://github.com/sami001230/nexus/releases/tag/v1.0.2)
-[![License](https://img.shields.io/badge/License-Closed%20Source%20%7C%20EULA-1E293B?style=flat-square)](LICENSE)
-[![Platforms](https://img.shields.io/badge/Платформы-Windows%20%7C%20Android%20%7C%20Linux-0EA5E9?style=flat-square)](https://github.com/sami001230/nexus/releases/latest)
+**Самостоятельный (Self-Hosted) пакет туннелирования и оптимизации сетевой задержки для Linux (`amd64` / `arm64`), Windows и Android.**
 
-**Язык:** [فارسی](README.md) · [English](README.en.md) · **Русский** · [简体中文](README.zh.md) · [العربية](README.ar.md)
+Установка одной командой с обязательной проверкой `SHA-256`, автоматическим HTTPS от Caddy, поддержкой Cloudflare Zero Trust, SSH-туннелей и игрового DNS с минимальным джиттером.
+
+[English](./README.md) · [فارسی](./README.fa.md) · **Русский** · [中文](./README.zh.md) · [العربية](./README.ar.md)
 
 </div>
 
 ---
 
-## Преимущества NexusLink
-
-**NexusLink** — это закрытая проприетарная экосистема, объединяющая высокопроизводительный сервер, веб-панель управления и нативные клиенты для Windows и Android.
-
-- **Стабильный пинг для игр и звонков**: минимизация джиттера и удержание наиболее стабильного маршрута без резких скачков задержки.
-- **Автоматическая установка в одну команду**: автообновление до последней версии, автоматическая настройка Caddy (HTTPS), BBR и фаервола.
-- **Полная поддержка SSH и облачных туннелей**: вход по паролю, приватному ключу, ключу + паролю и интеграция с Cloudflare Zero Trust.
-- **Современная студия конфигураций**: наглядный и логичный интерфейс редактирования профилей без ручной правки JSON.
+<div align="center">
+  <img src="./assets/demo.gif" alt="Демо NexusLink: установка, панель и подключение" width="90%" />
+  <br /><br />
+  <img src="./assets/panel-showcase.png" alt="Веб-панель и клиент NexusLink" width="90%" />
+</div>
 
 ---
 
-## Стабильность задержки (мс — ниже и ровнее лучше)
-
-```mermaid
-xychart-beta
-    title "Стабильность пинга за 60 секунд (мс)"
-    x-axis ["0s", "10s", "20s", "30s", "40s", "50s", "60s"]
-    y-axis "Пинг (ms)" 0 --> 220
-    line "NexusLink v1.0.2" [44, 46, 45, 47, 45, 46, 44]
-    line "Обычное решение" [52, 138, 64, 192, 78, 155, 68]
-```
-
----
-
-## Сравнение и оценки
-
-| Критерий | NexusLink v1.0.2 | Традиционные решения | Оценка |
-| :--- | :--- | :--- | :---: |
-| **Стабильность пинга (Jitter)** | Привязка к маршруту с минимальным джиттером | Скачки задержки при нагрузке | **9.4 / 10** |
-| **Простота установки сервера** | Автоматическая установка, Caddy и автообновление | Ручная настройка TLS и сервисов | **9.6 / 10** |
-| **Интерфейс и редактор профилей** | Визуальная студия конфигураций | Разрозненные формы и сырой JSON | **9.2 / 10** |
-| **Поддержка SSH и Zero Trust** | Пароль, SSH-ключ, MFA и Cloudflare Zero Trust | Требуются сторонние утилиты | **9.3 / 10** |
-
-> **Итоговая оценка удобства:** **9.3 / 10**
-
----
-
-## Установка сервера (Linux)
+## Быстрая установка на Linux (`amd64` / `arm64`)
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh)
+curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh | sudo bash
 ```
 
-Официальные сборки доступны в разделе **[GitHub Releases](https://github.com/sami001230/nexus/releases/tag/v1.0.2)**.
-Лицензия: **Closed-Source (EULA)** — см. [LICENSE](LICENSE).
+- С автоматическим HTTPS через Caddy (внешний порт панели закрывается): `--domain edge.example.com`
+- С Cloudflare Zero Trust: `--cf-token <TOKEN>`
+- Управление сервером: команда **`nexus`** (`status`, `info`, `logs`, `restart`, `update`, `uninstall`).
+
+## Загрузка бинарных файлов (`v1.0.3`)
+
+| Платформа | Архитектура | Файл |
+| :--- | :--- | :--- |
+| **Linux Server** | `amd64` | [`nexuslink-server-linux-amd64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-amd64.gz) |
+| **Linux Server** | `arm64` | [`nexuslink-server-linux-arm64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-arm64.gz) |
+| **Windows** | `x64` | [`nexuslink-windows-x64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip) |
+| **Android** | `arm64-v8a` | [`nexuslink-android-arm64-v8a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-arm64-v8a.apk) |
+| **Android** | `Universal` | [`nexuslink-android-universal.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-universal.apk) |
+| **Контрольные суммы** | `Все` | [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) |
+
+## Безопасность и конфиденциальность
+
+- [SECURITY.md](./SECURITY.md) — Проверка `SHA-256` и ссылки VirusTotal для каждого релиза.
+- [PRIVACY.md](./PRIVACY.md) — Нулевая телеметрия и полное владение сервером.
+- [CHANGELOG.md](./CHANGELOG.md) · [GitHub Discussions](https://github.com/sami001230/nexus/discussions)

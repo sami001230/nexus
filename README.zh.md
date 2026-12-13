@@ -1,65 +1,50 @@
-<p align="center">
-  <img src="assets/banner.jpg" alt="NexusLink Banner" width="100%" />
-</p>
-
 <div align="center">
 
-# NexusLink (`v1.0.2`)
+<img src="./assets/social-preview.png" alt="NexusLink — 自托管低延迟网络与隧道套件" width="100%" />
 
-**低抖动、高稳定、一体化安全连接平台 — 专为高速体验与极简运维打造**
+# NexusLink
 
-[![Release](https://img.shields.io/badge/版本-v1.0.2-10B981?style=flat-square)](https://github.com/sami001230/nexus/releases/tag/v1.0.2)
-[![License](https://img.shields.io/badge/License-Closed%20Source%20%7C%20EULA-1E293B?style=flat-square)](LICENSE)
-[![Platforms](https://img.shields.io/badge/支持平台-Windows%20%7C%20Android%20%7C%20Linux-0EA5E9?style=flat-square)](https://github.com/sami001230/nexus/releases/latest)
+**面向 Linux (`amd64` / `arm64`)、Windows 与 Android 的自托管低延迟游戏与加密隧道套件。**
 
-**语言:** [فارسی](README.md) · [English](README.en.md) · [Русский](README.ru.md) · **简体中文** · [العربية](README.ar.md)
+一键部署，内置强制 `SHA-256` 校验、Caddy 自动 HTTPS、Cloudflare Zero Trust、SSH 隧道以及低抖动游戏 DNS 引擎。
+
+[English](./README.md) · [فارسی](./README.fa.md) · [Русский](./README.ru.md) · **中文** · [العربية](./README.ar.md)
 
 </div>
 
 ---
 
-## 核心优势
-
-**NexusLink** 是一套闭源、全栈整合的安全网络套件，将高性能服务端、Web 管理面板以及 Windows / Android 原生客户端无缝融合。
-
-- **游戏级低抖动延迟**：智能锁定最低抖动路径，有效消除延迟突增，适合在线游戏与语音通话。
-- **一键自动安装与更新**：自动检测最新正式版、自动部署 Caddy HTTPS 与 BBR 内核调优，仅询问安全凭据。
-- **完整 SSH 与云隧道支持**：原生支持 SSH 密码、私钥、密钥+密码双重认证及 Cloudflare Zero Trust 隧道。
-- **全新可视化配置工作室**：清晰的视觉层次与协议表单，告别杂乱的手动配置。
+<div align="center">
+  <img src="./assets/demo.gif" alt="NexusLink 60秒安装与一键连接演示" width="90%" />
+  <br /><br />
+  <img src="./assets/panel-showcase.png" alt="NexusLink 面板与多端客户端界面" width="90%" />
+</div>
 
 ---
 
-## 延迟稳定性对比（毫秒 — 越低越平稳越好）
-
-```mermaid
-xychart-beta
-    title "60秒连接延迟稳定性对比 (ms)"
-    x-axis ["0s", "10s", "20s", "30s", "40s", "50s", "60s"]
-    y-axis "延迟 (ms)" 0 --> 220
-    line "NexusLink v1.0.2" [44, 46, 45, 47, 45, 46, 44]
-    line "传统方案" [52, 138, 64, 192, 78, 155, 68]
-```
-
----
-
-## 综合体验评分
-
-| 评估维度 | NexusLink v1.0.2 | 传统方案 | 综合评分 |
-| :--- | :--- | :--- | :---: |
-| **延迟与抖动稳定性** | 低抖动智能锁定，适合实时游戏 | 高峰期延迟波动明显 | **9.4 / 10** |
-| **服务端部署与升级** | 一键脚本自动更新 + 自动 Caddy HTTPS | 需手动配置反向代理与证书 | **9.6 / 10** |
-| **客户端界面与配置编辑** | 统一可视化配置工作室 | 界面割裂，依赖手动编辑 | **9.2 / 10** |
-| **SSH 与零信任集成** | 密码 / 密钥 / 双重认证 + Zero Trust | 需额外安装第三方工具 | **9.3 / 10** |
-
-> **综合体验评分：** **9.3 / 10**
-
----
-
-## Linux 服务端一键安装
+## Linux 服务器一键安装 (`amd64` / `arm64`)
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh)
+curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh | sudo bash
 ```
 
-官方发行包请前往 **[GitHub Releases](https://github.com/sami001230/nexus/releases/tag/v1.0.2)** 下载。
-本软件为**闭源专有软件**，使用需遵守 [LICENSE](LICENSE)。
+- 启用自动域名 HTTPS（自动关闭面板直连端口）：`--domain edge.example.com`
+- 启用 Cloudflare Zero Trust：`--cf-token <TOKEN>`
+- 终端管理命令：**`nexus`**（支持 `status` / `info` / `logs` / `restart` / `update` / `uninstall`）。
+
+## 下载预编译版本 (`v1.0.3`)
+
+| 平台 | 架构 | 文件 |
+| :--- | :--- | :--- |
+| **Linux 服务端** | `amd64` | [`nexuslink-server-linux-amd64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-amd64.gz) |
+| **Linux 服务端** | `arm64` | [`nexuslink-server-linux-arm64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-arm64.gz) |
+| **Windows 桌面端** | `x64` | [`nexuslink-windows-x64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip) |
+| **Android** | `arm64-v8a` | [`nexuslink-android-arm64-v8a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-arm64-v8a.apk) |
+| **Android** | `Universal` | [`nexuslink-android-universal.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-universal.apk) |
+| **校验文件** | `全部` | [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) |
+
+## 安全与隐私
+
+- [SECURITY.md](./SECURITY.md) — 强制 `SHA-256` 校验与 VirusTotal 验证链接。
+- [PRIVACY.md](./PRIVACY.md) — 零遥测、零日志收集、完全自托管。
+- [CHANGELOG.md](./CHANGELOG.md) · [GitHub Discussions](https://github.com/sami001230/nexus/discussions)

@@ -1,77 +1,58 @@
-<p align="center">
-  <img src="assets/banner.jpg" alt="NexusLink Banner" width="100%" />
-</p>
+<div align="center" dir="rtl">
 
-<div dir="rtl" align="center">
+<img src="./assets/social-preview.png" alt="NexusLink — حزمة الأنفاق منخفضة الكمون" width="100%" />
 
-# نيكسوس لينك (`NexusLink v1.0.2`)
+# NexusLink
 
-**منصة اتصال آمنة وموحدة بزمن استجابة مستقر وتثبيت تلقائي بالكامل**
+**حزمة أنفاق مشفّرة ذاتية الاستضافة (Self-Hosted) منخفضة الكمون للألعاب والشبكات على Linux (`amd64` / `arm64`) و Windows و Android.**
 
-[![Release](https://img.shields.io/badge/الإصدار-v1.0.2-10B981?style=flat-square)](https://github.com/sami001230/nexus/releases/tag/v1.0.2)
-[![License](https://img.shields.io/badge/License-Closed%20Source%20%7C%20EULA-1E293B?style=flat-square)](LICENSE)
-[![Platforms](https://img.shields.io/badge/المنصات-Windows%20%7C%20Android%20%7C%20Linux-0EA5E9?style=flat-square)](https://github.com/sami001230/nexus/releases/latest)
+تثبيت بأمر واحد مع تحقق إلزامي عبر `SHA-256`، وشهادة HTTPS تلقائية من Caddy، ودعم Cloudflare Zero Trust، وأنفاق SSH، ومحرك DNS منخفض التذبذب للألعاب.
 
-**اللغة:** [فارسی](README.md) · [English](README.en.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · **العربية**
+[English](./README.md) · [فارسی](./README.fa.md) · [Русский](./README.ru.md) · [中文](./README.zh.md) · **العربية**
 
+</div>
+
+---
+
+<div align="center">
+  <img src="./assets/demo.gif" alt="عرض NexusLink خلال 60 ثانية" width="90%" />
+  <br /><br />
+  <img src="./assets/panel-showcase.png" alt="لوحة التحكم وتطبيقات NexusLink" width="90%" />
 </div>
 
 ---
 
 <div dir="rtl">
 
-## لماذا NexusLink؟
-
-**NexusLink** هو نظام اتصال خاص ومغلق المصدر يجمع بين خادم عالي الأداء، ولوحة تحكم ويب ذكية، وتطبيقات أصلية لأنظمة Windows و Android في تجربة واحدة متناسقة وسهلة الاستخدام.
-
-- **ثبات عالٍ لزمن الاستجابة (مناسب للألعاب)**: تقليل التذبذب (Jitter) لضمان أداء مستقر للألعاب والمكالمات الصوتية.
-- **تثبيت تلقائي بسطر واحد**: فحص وتثبيت أحدث إصدار تلقائياً مع إعداد Caddy و HTTPS وجدار الحماية دون خطوات يدوية معقدة.
-- **دعم كامل لـ SSH والأنفاق السحابية**: دعم كلمة المرور، المفتاح الخاص، المصادقة المزدوجة، والتكامل مع Cloudflare Zero Trust.
-- **استوديو إعدادات مرئي وحديث**: واجهة مرتبة وواضحة لإدارة وتعديل الملفات الشخصية بكل سهولة.
-
----
-
-## مخطط استقرار زمن الاستجابة (مللي ثانية — الأقل والأكثر ثباتاً أفضل)
-
-</div>
-
-```mermaid
-xychart-beta
-    title "استقرار البنغ خلال 60 ثانية (ms)"
-    x-axis ["0s", "10s", "20s", "30s", "40s", "50s", "60s"]
-    y-axis "Latency (ms)" 0 --> 220
-    line "NexusLink v1.0.2" [44, 46, 45, 47, 45, 46, 44]
-    line "الحلول التقليدية" [52, 138, 64, 192, 78, 155, 68]
-```
-
-<div dir="rtl">
-
----
-
-## جدول المقارنة والتقييم
-
-| المعيار | NexusLink v1.0.2 | الحلول التقليدية | التقييم |
-| :--- | :--- | :--- | :---: |
-| **ثبات البنغ وتقليل التذبذب** | اختيار ذكي لأكثر المسارات استقراراً للألعاب | تذبذب وارتفاع مفاجئ أثناء الضغط | **9.4 / 10** |
-| **سهولة التثبيت والتحديث** | تثبيت وتحديث تلقائي + إعداد Caddy تلقائياً | إعداد يدوي معقد للخادم والشهادات | **9.6 / 10** |
-| **واجهة المستخدم وتعديل الإعدادات** | استوديو مرئي موحد وواضح | قوائم متفرقة وتعديل يدوي للملفات | **9.2 / 10** |
-| **دعم SSH و Zero Trust** | كلمة مرور، مفتاح، مصادقة مزدوجة و Zero Trust | يتطلب أدوات خارجية منفصلة | **9.3 / 10** |
-
-> **التقييم العام لتجربة المستخدم:** **9.3 / 10**
-
----
-
-## التثبيت التلقائي لخادم Linux
+## التثبيت السريع على خادم Linux (`amd64` / `arm64`)
 
 </div>
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh)
+curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh | sudo bash
 ```
 
 <div dir="rtl">
 
-جميع الإصدارات الرسمية متوفرة في **[GitHub Releases](https://github.com/sami001230/nexus/releases/tag/v1.0.2)**.
-**NexusLink** برنامج **مغلق المصدر (Closed-Source)** وجميع الحقوق محفوظة وفقاً لملف [LICENSE](LICENSE).
+- HTTPS تلقائي مع إغلاق المنفذ المباشر للوحة: `--domain edge.example.com`
+- تفعيل Cloudflare Zero Trust: `--cf-token <TOKEN>`
+- أداة الإدارة عبر الطرفية: **`nexus`** (`status`, `info`, `logs`, `restart`, `update`, `uninstall`).
+
+## تحميل الإصدارات (`v1.0.3`)
+
+| المنصة | المعمارية | الملف |
+| :--- | :--- | :--- |
+| **خادم Linux** | `amd64` | [`nexuslink-server-linux-amd64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-amd64.gz) |
+| **خادم Linux** | `arm64` | [`nexuslink-server-linux-arm64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-arm64.gz) |
+| **تطبيق Windows** | `x64` | [`nexuslink-windows-x64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip) |
+| **تطبيق Android** | `arm64-v8a` | [`nexuslink-android-arm64-v8a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-arm64-v8a.apk) |
+| **تطبيق Android** | `Universal` | [`nexuslink-android-universal.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-universal.apk) |
+| **ملف التحقق** | `الكل` | [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) |
+
+## الأمان والخصوصية
+
+- [SECURITY.md](./SECURITY.md) — التحقق الإلزامي بـ `SHA-256` وروابط VirusTotal.
+- [PRIVACY.md](./PRIVACY.md) — صفر تتبّع وملكية كاملة للخادم.
+- [CHANGELOG.md](./CHANGELOG.md) · [GitHub Discussions](https://github.com/sami001230/nexus/discussions)
 
 </div>

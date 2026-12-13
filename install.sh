@@ -4,15 +4,17 @@ set -euo pipefail
 # ==============================================================================
 # NexusLink Unified Auto-Updating Server, Caddy & Zero-Trust Installer
 # Repository : https://github.com/sami001230/nexus
-# Features   : Always fetches latest GitHub release, auto-installs & configures
-#              Caddy + BBR + Firewall + optional Cloudflare Zero Trust, and only
-#              prompts for security-sensitive credentials.
+# Security   : Mandatory SHA-256 verification against SHA256SUMS.txt,
+#              automatic firewall lockdown when --domain is set, and
+#              built-in /usr/local/bin/nexus management CLI.
 # ==============================================================================
 
 GITHUB_REPO="sami001230/nexus"
 BIN_DST="/usr/local/bin/nexuslink-server"
+CLI_DST="/usr/local/bin/nexus"
 CONFIG_DIR="/etc/nexuslink"
 CONFIG_FILE="${CONFIG_DIR}/config.json"
+ENV_FILE="${CONFIG_DIR}/install.env"
 CERT_DIR="${CONFIG_DIR}/certs"
 DECOY_DIR="/var/www/nexus-decoy"
 SERVICE_FILE="/etc/systemd/system/nexuslink.service"
@@ -24,6 +26,7 @@ ADMIN_PASS=""
 DOMAIN=""
 CF_TOKEN=""
 NON_INTERACTIVE=false
+UPDATE_ONLY=false
 
 usage() {
   cat <<'EOF'
@@ -32,8 +35,9 @@ Usage: install.sh [OPTIONS]
   --panel-path <path>       Secret Web Panel base path (default: auto-generated /nx-xxxxxxxx)
   --admin-user <username>   Admin username (default: admin)
   --admin-pass <password>   Admin password (auto-generated if omitted)
-  --domain <domain>         Optional domain for automatic Caddy HTTPS + decoy site on :443
+  --domain <domain>         Optional domain for automatic Caddy HTTPS on :443 (closes external panel port)
   --cf-token <token>        Optional Cloudflare Zero Trust Tunnel token (auto-installs cloudflared)
+  --update                  Update server binary only (verifies SHA-256 and restarts service)
   --non-interactive         Run unattended with secure auto-generated defaults
   -h, --help                Show this help message
 EOF
@@ -47,6 +51,7 @@ while [[ $# -gt 0 ]]; do
     --admin-pass) ADMIN_PASS="$2"; shift 2 ;;
     --domain) DOMAIN="$2"; shift 2 ;;
     --cf-token) CF_TOKEN="$2"; shift 2 ;;
+    --update) UPDATE_ONLY=true; NON_INTERACTIVE=true; shift ;;
     --non-interactive) NON_INTERACTIVE=true; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
@@ -61,6 +66,7 @@ fi
 log_info() { echo -e "\033[1;36m[NexusLink]\033[0m $*"; }
 log_ok()   { echo -e "\033[1;32m[   OK    ]\033[0m $*"; }
 log_warn() { echo -e "\033[1;33m[  WARN   ]\033[0m $*"; }
+log_err()  { echo -e "\033[1;31m[  ERROR  ]\033[0m $*" >&2; }
 
 is_port_in_use() {
   local p="$1"
@@ -126,17 +132,34 @@ open_firewall_port() {
   fi
 }
 
+close_firewall_port() {
+  local port="$1"
+  local proto="${2:-tcp}"
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+    ufw delete allow "${port}/${proto}" >/dev/null 2>&1 || true
+  fi
+  if command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld 2>/dev/null; then
+    firewall-cmd --permanent --remove-port="${port}/${proto}" >/dev/null 2>&1 || true
+    firewall-cmd --reload >/dev/null 2>&1 || true
+  fi
+  if command -v iptables >/dev/null 2>&1; then
+    while iptables -C INPUT -p "${proto}" --dport "${port}" -j ACCEPT >/dev/null 2>&1; do
+      iptables -D INPUT -p "${proto}" --dport "${port}" -j ACCEPT >/dev/null 2>&1 || break
+    done
+  fi
+}
+
 # 1. Install base dependencies automatically (silent, idempotent)
 install_base_deps() {
-  log_info "Ensuring base packages (curl, openssl, ca-certificates, tar)..."
+  log_info "Ensuring base packages (curl, openssl, ca-certificates, tar, coreutils)..."
   if command -v apt-get >/dev/null 2>&1; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq >/dev/null 2>&1 || true
-    apt-get install -y -qq curl openssl ca-certificates tar git >/dev/null 2>&1 || true
+    apt-get install -y -qq curl openssl ca-certificates tar gzip coreutils >/dev/null 2>&1 || true
   elif command -v dnf >/dev/null 2>&1; then
-    dnf install -y -q curl openssl ca-certificates tar git >/dev/null 2>&1 || true
+    dnf install -y -q curl openssl ca-certificates tar gzip coreutils >/dev/null 2>&1 || true
   elif command -v yum >/dev/null 2>&1; then
-    yum install -y -q curl openssl ca-certificates tar git >/dev/null 2>&1 || true
+    yum install -y -q curl openssl ca-certificates tar gzip coreutils >/dev/null 2>&1 || true
   fi
 }
 
@@ -153,14 +176,57 @@ EOF
   sysctl --system >/dev/null 2>&1 || true
 }
 
-# 3. Always check & install the latest NexusLink server binary from GitHub
+# Mandatory SHA-256 verification against release SHA256SUMS.txt
+verify_sha256_strict() {
+  local file_path="$1"
+  local expected_filename="$2"
+  local sums_file="$3"
+
+  if [[ ! -s "$sums_file" ]]; then
+    log_err "SHA256SUMS.txt is missing or empty. Refusing to install unverified binary."
+    return 1
+  fi
+
+  local expected_hash=""
+  expected_hash=$(awk -v target="$expected_filename" '$2 == target || $2 == ("*" target) { print tolower($1); exit }' "$sums_file" || true)
+  if [[ -z "$expected_hash" ]]; then
+    log_err "No SHA-256 entry found for '${expected_filename}' in SHA256SUMS.txt. Aborting."
+    return 1
+  fi
+
+  local actual_hash=""
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual_hash=$(sha256sum "$file_path" | awk '{print tolower($1)}')
+  elif command -v shasum >/dev/null 2>&1; then
+    actual_hash=$(shasum -a 256 "$file_path" | awk '{print tolower($1)}')
+  else
+    log_err "Neither sha256sum nor shasum is installed; cannot verify binary integrity."
+    return 1
+  fi
+
+  if [[ "$actual_hash" != "$expected_hash" ]]; then
+    log_err "SHA-256 mismatch for ${expected_filename}!"
+    log_err "  Expected: ${expected_hash}"
+    log_err "  Actual  : ${actual_hash}"
+    return 1
+  fi
+
+  log_ok "SHA-256 verified (${expected_filename}): ${actual_hash}"
+  return 0
+}
+
+INSTALLED_VERSION="latest"
+
+# 3. Always check, SHA-256 verify, and install the latest NexusLink server binary from GitHub
 install_or_update_binary() {
   local arch
   arch="$(detect_arch)"
   local asset_name="nexuslink-server-linux-${arch}"
-  local tmp_bin="/tmp/nexuslink-server.new.$$"
-  local latest_tag=""
+  local tmp_dir
+  tmp_dir="$(mktemp -d /tmp/nexuslink-install.XXXXXX)"
+  trap 'rm -rf "${tmp_dir:-}"' RETURN
 
+  local latest_tag=""
   log_info "Checking latest release on github.com/${GITHUB_REPO} (${arch})..."
   local api_json=""
   api_json=$(curl -fsSL --max-time 10 "https://api.github.com/repos/${GITHUB_REPO}/releases/latest" 2>/dev/null || true)
@@ -170,46 +236,57 @@ install_or_update_binary() {
 
   local base_dl=""
   if [[ -n "$latest_tag" ]]; then
+    INSTALLED_VERSION="$latest_tag"
     log_info "Latest GitHub release detected: ${latest_tag}"
     base_dl="https://github.com/${GITHUB_REPO}/releases/download/${latest_tag}"
   else
     base_dl="https://github.com/${GITHUB_REPO}/releases/latest/download"
   fi
 
-  # Try gzipped release asset first (.gz), then raw binary
-  if curl -fSL --max-time 60 -o "${tmp_bin}.gz" "${base_dl}/${asset_name}.gz" 2>/dev/null && [[ -s "${tmp_bin}.gz" ]]; then
-    if gzip -dc "${tmp_bin}.gz" > "$tmp_bin" 2>/dev/null && [[ -s "$tmp_bin" ]] && head -c 4 "$tmp_bin" | grep -q $'\x7fELF'; then
-      rm -f "${tmp_bin}.gz"
+  local sums_file="${tmp_dir}/SHA256SUMS.txt"
+  log_info "Fetching SHA256SUMS.txt for mandatory integrity verification..."
+  if ! curl -fsSL --max-time 30 -o "$sums_file" "${base_dl}/SHA256SUMS.txt"; then
+    log_err "Failed to download SHA256SUMS.txt from ${base_dl}/SHA256SUMS.txt. Aborting."
+    exit 1
+  fi
+
+  local dl_gz="${tmp_dir}/${asset_name}.gz"
+  local dl_raw="${tmp_dir}/${asset_name}"
+  local tmp_bin="${tmp_dir}/nexuslink-server.bin"
+
+  # Try gzipped release asset first (.gz), strictly verified against SHA256SUMS.txt
+  if curl -fSL --max-time 90 -o "$dl_gz" "${base_dl}/${asset_name}.gz" 2>/dev/null && [[ -s "$dl_gz" ]]; then
+    if ! verify_sha256_strict "$dl_gz" "${asset_name}.gz" "$sums_file"; then
+      exit 1
+    fi
+    if gzip -dc "$dl_gz" > "$tmp_bin" 2>/dev/null && [[ -s "$tmp_bin" ]] && head -c 4 "$tmp_bin" | grep -q $'\x7fELF'; then
       install -m 755 "$tmp_bin" "$BIN_DST"
-      rm -f "$tmp_bin"
-      log_ok "Installed latest ${asset_name}.gz (${latest_tag:-latest}) from GitHub Releases."
+      log_ok "Installed verified ${asset_name}.gz (${INSTALLED_VERSION})."
       return 0
     fi
-    rm -f "${tmp_bin}.gz" "$tmp_bin"
+    log_err "Decompressed ${asset_name}.gz is not a valid ELF binary."
+    exit 1
   fi
 
-  if curl -fSL --max-time 60 -o "$tmp_bin" "${base_dl}/${asset_name}" 2>/dev/null && [[ -s "$tmp_bin" ]] && head -c 4 "$tmp_bin" | grep -q $'\x7fELF'; then
-    install -m 755 "$tmp_bin" "$BIN_DST"
-    rm -f "$tmp_bin"
-    log_ok "Installed latest ${asset_name} (${latest_tag:-latest}) from GitHub Releases."
-    return 0
-  fi
-  rm -f "$tmp_bin"
-
-  # Fallback 1: Local prebuilt binary next to install.sh (use install -m 755 to unlink running binary safely)
-  local script_dir
-  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  if [[ -f "${script_dir}/${asset_name}" ]] && head -c 4 "${script_dir}/${asset_name}" | grep -q $'\x7fELF'; then
-    install -m 755 "${script_dir}/${asset_name}" "$BIN_DST"
-    log_ok "Installed local ${asset_name}."
-    return 0
+  # Fallback: raw uncompressed binary asset, strictly verified against SHA256SUMS.txt
+  if curl -fSL --max-time 90 -o "$dl_raw" "${base_dl}/${asset_name}" 2>/dev/null && [[ -s "$dl_raw" ]]; then
+    if ! verify_sha256_strict "$dl_raw" "${asset_name}" "$sums_file"; then
+      exit 1
+    fi
+    if head -c 4 "$dl_raw" | grep -q $'\x7fELF'; then
+      install -m 755 "$dl_raw" "$BIN_DST"
+      log_ok "Installed verified ${asset_name} (${INSTALLED_VERSION})."
+      return 0
+    fi
+    log_err "Downloaded ${asset_name} is not a valid ELF binary."
+    exit 1
   fi
 
-  echo "Error: Could not download official ${asset_name} release from github.com/${GITHUB_REPO}." >&2
+  log_err "Could not download official ${asset_name} release from github.com/${GITHUB_REPO}."
   exit 1
 }
 
-# 4. Fully automated Caddy installation & reverse-proxy/decoy configuration
+# 4. Fully automated Caddy installation & reverse-proxy configuration
 install_and_configure_caddy() {
   log_info "Ensuring Caddy web server & automatic HTTPS reverse proxy..."
   if ! command -v caddy >/dev/null 2>&1; then
@@ -225,6 +302,7 @@ install_and_configure_caddy() {
 
   if ! command -v caddy >/dev/null 2>&1; then
     log_warn "Caddy could not be installed; NexusLink Web Panel will serve directly on port ${PANEL_PORT}."
+    open_firewall_port "$PANEL_PORT" tcp
     return 0
   fi
 
@@ -252,6 +330,8 @@ EOF
     open_firewall_port 80 tcp
     open_firewall_port 443 tcp
     open_firewall_port 443 udp
+    close_firewall_port "$PANEL_PORT" tcp
+    log_ok "Domain mode active: external port ${PANEL_PORT}/tcp closed; panel served exclusively via Caddy HTTPS (:443)."
   else
     cat > /etc/caddy/Caddyfile <<EOF
 :80 {
@@ -264,7 +344,7 @@ EOF
 
   cat > /etc/systemd/system/caddy.service <<EOF
 [Unit]
-Description=Caddy Automatic HTTPS & Decoy Server
+Description=Caddy Automatic HTTPS Reverse Proxy
 After=network-online.target
 Wants=network-online.target
 
@@ -310,8 +390,132 @@ install_cloudflared_if_requested() {
   log_ok "Cloudflare Zero Trust Tunnel (cloudflared) active."
 }
 
+# 6. Install /usr/local/bin/nexus management CLI
+install_nexus_cli() {
+  cat > "$CLI_DST" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+ENV_FILE="/etc/nexuslink/install.env"
+GITHUB_REPO="sami001230/nexus"
+
+[[ -f "$ENV_FILE" ]] && source "$ENV_FILE"
+
+show_info() {
+  local pub_ip
+  pub_ip=$(curl -fsS --max-time 4 https://api.ipify.org 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}' || echo "127.0.0.1")
+  local url_path="${PANEL_PATH:-/}/"
+  url_path="${url_path//\/\///}"
+  echo "============================================================"
+  echo "  NexusLink Server Info"
+  echo "============================================================"
+  echo "  Version        : ${INSTALLED_VERSION:-unknown}"
+  if [[ -n "${DOMAIN:-}" ]]; then
+    echo "  Web Panel URL  : https://${DOMAIN}${url_path}"
+    echo "  Firewall Mode  : Domain HTTPS only (direct port ${PANEL_PORT:-8443} closed)"
+  else
+    echo "  Web Panel URL  : https://${pub_ip}:${PANEL_PORT:-8443}${url_path}"
+  fi
+  echo "  Admin Username : ${ADMIN_USER:-admin}"
+  echo "  Core Status    : $(systemctl is-active nexuslink 2>/dev/null || echo inactive)"
+  echo "  Caddy Status   : $(systemctl is-active caddy 2>/dev/null || echo inactive)"
+  if systemctl list-unit-files 2>/dev/null | grep -q '^cloudflared\.service'; then
+    echo "  Zero-Trust     : $(systemctl is-active cloudflared 2>/dev/null || echo inactive)"
+  fi
+  echo "============================================================"
+}
+
+do_update() {
+  echo "[NexusLink] Fetching latest verified release via official installer..."
+  curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPO}/main/install.sh" | bash -s -- --update
+}
+
+do_uninstall() {
+  read -rp "Are you sure you want to completely remove NexusLink? [y/N]: " ans
+  if [[ ! "$ans" =~ ^[Yy]$ ]]; then
+    echo "Aborted."
+    exit 0
+  fi
+  systemctl stop nexuslink caddy 2>/dev/null || true
+  systemctl disable nexuslink caddy 2>/dev/null || true
+  rm -f /etc/systemd/system/nexuslink.service /usr/local/bin/nexuslink-server /usr/local/bin/nexus /etc/sysctl.d/99-nexuslink.conf
+  rm -rf /etc/nexuslink /var/www/nexus-decoy
+  systemctl daemon-reload 2>/dev/null || true
+  echo "[NexusLink] Uninstalled cleanly."
+}
+
+show_menu() {
+  clear 2>/dev/null || true
+  show_info
+  echo ""
+  echo "  1) Status & Info"
+  echo "  2) Live Logs (journalctl)"
+  echo "  3) Restart NexusLink Core"
+  echo "  4) Start NexusLink Core"
+  echo "  5) Stop NexusLink Core"
+  echo "  6) Update to Latest Verified Release"
+  echo "  7) Uninstall NexusLink"
+  echo "  0) Exit"
+  echo ""
+  read -rp "Select an option [0-7]: " choice
+  case "$choice" in
+    1) show_info ;;
+    2) journalctl -u nexuslink -f -n 80 ;;
+    3) systemctl restart nexuslink && echo "Restarted." ;;
+    4) systemctl start nexuslink && echo "Started." ;;
+    5) systemctl stop nexuslink && echo "Stopped." ;;
+    6) do_update ;;
+    7) do_uninstall ;;
+    0) exit 0 ;;
+    *) echo "Invalid choice." ;;
+  esac
+}
+
+case "${1:-menu}" in
+  status)    systemctl status nexuslink --no-pager ;;
+  info)      show_info ;;
+  logs)      journalctl -u nexuslink -f -n 80 ;;
+  restart)   systemctl restart nexuslink && echo "NexusLink restarted." ;;
+  start)     systemctl start nexuslink && echo "NexusLink started." ;;
+  stop)      systemctl stop nexuslink && echo "NexusLink stopped." ;;
+  update)    do_update ;;
+  uninstall) do_uninstall ;;
+  menu|"")   show_menu ;;
+  -h|--help)
+    echo "Usage: nexus [status|info|logs|restart|start|stop|update|uninstall|menu]"
+    ;;
+  *)
+    echo "Unknown command: $1"
+    echo "Usage: nexus [status|info|logs|restart|start|stop|update|uninstall|menu]"
+    exit 1
+    ;;
+esac
+EOF
+  chmod 755 "$CLI_DST"
+  log_ok "Management CLI installed at ${CLI_DST} (run 'nexus' anytime)."
+}
+
+# Handle --update mode cleanly without touching user credentials or domain
+if [[ "$UPDATE_ONLY" == true ]]; then
+  echo "============================================================"
+  echo "   NexusLink Verified Binary Updater"
+  echo "============================================================"
+  install_base_deps
+  install_or_update_binary
+  install_nexus_cli
+  if [[ -f "$ENV_FILE" ]]; then
+    sed -i "s/^INSTALLED_VERSION=.*/INSTALLED_VERSION=\"${INSTALLED_VERSION}\"/" "$ENV_FILE" 2>/dev/null || true
+  fi
+  if systemctl list-unit-files 2>/dev/null | grep -q '^nexuslink\.service'; then
+    systemctl restart nexuslink
+    sleep 1
+    log_ok "NexusLink updated to ${INSTALLED_VERSION} and restarted (Status: $(systemctl is-active nexuslink))."
+  fi
+  exit 0
+fi
+
 echo "============================================================"
-echo "   NexusLink v45 Auto-Updating Server & Zero-Trust Installer"
+echo "   NexusLink Auto-Updating Server & Zero-Trust Installer"
 echo "============================================================"
 
 # Security-Only Interactive Prompts (everything else is 100% automatic)
@@ -404,13 +608,27 @@ fi
 
 "$BIN_DST" "${INIT_ARGS[@]}"
 chmod 600 "$CONFIG_FILE"
+
+cat > "$ENV_FILE" <<EOF
+INSTALLED_VERSION="${INSTALLED_VERSION}"
+PANEL_PORT="${PANEL_PORT}"
+PANEL_PATH="${PANEL_PATH}"
+ADMIN_USER="${ADMIN_USER}"
+DOMAIN="${DOMAIN}"
+EOF
+chmod 600 "$ENV_FILE"
 umask "$OLD_UMASK"
 
-open_firewall_port "$PANEL_PORT" tcp
+# Firewall hygiene: only expose panel port directly when NOT behind Caddy HTTPS domain
+if [[ -z "$DOMAIN" ]]; then
+  open_firewall_port "$PANEL_PORT" tcp
+else
+  close_firewall_port "$PANEL_PORT" tcp
+fi
 
 cat > "$SERVICE_FILE" <<EOF
 [Unit]
-Description=NexusLink VPN Core & Web Control Panel
+Description=NexusLink Core & Web Control Panel
 After=network-online.target
 Wants=network-online.target
 
@@ -437,12 +655,13 @@ systemctl restart nexuslink
 
 sleep 1
 if ! systemctl is-active --quiet nexuslink; then
-  echo "Error: nexuslink service failed to start. Check: journalctl -u nexuslink -n 50" >&2
+  log_err "nexuslink service failed to start. Check: journalctl -u nexuslink -n 50"
   exit 1
 fi
 
 install_and_configure_caddy
 install_cloudflared_if_requested
+install_nexus_cli
 
 PUBLIC_IP="$(detect_public_ip)"
 URL_PATH="${PANEL_PATH%/}/"
@@ -450,18 +669,18 @@ echo ""
 echo "============================================================"
 echo "  NexusLink Installed & Running Successfully!"
 echo "============================================================"
+echo "  Release Version: ${INSTALLED_VERSION} (SHA-256 Verified)"
 if [[ -n "$DOMAIN" ]]; then
   echo "  Web Panel URL  : https://${DOMAIN}${URL_PATH}"
+  echo "  Firewall       : Direct port ${PANEL_PORT}/tcp CLOSED (Caddy HTTPS :443 only)"
 else
   echo "  Web Panel URL  : https://${PUBLIC_IP}:${PANEL_PORT}${URL_PATH}"
 fi
 echo "  Admin Username : ${ADMIN_USER}"
 if [[ "$GENERATED_PASS" == true ]]; then
   echo "  Admin Password : ${ADMIN_PASS} (auto-generated; save it now)"
-else
-  echo "  Admin Password : (as entered)"
 fi
-echo "  Config File    : ${CONFIG_FILE}"
-echo "  Core Status    : $(systemctl is-active nexuslink)"
-echo "  Caddy Status   : $(systemctl is-active caddy 2>/dev/null || echo 'not-active')"
+echo "  CLI Manager    : nexus (status | info | logs | restart | update | uninstall)"
+echo "  Core Status    : $(systemctl is-active nexuslink 2>/dev/null || echo unknown)"
+echo "  Caddy Status   : $(systemctl is-active caddy 2>/dev/null || echo inactive)"
 echo "============================================================"

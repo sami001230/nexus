@@ -1,32 +1,40 @@
 # Changelog
 
-All notable changes to **NexusLink** are documented in this file.
+All notable binary releases of **NexusLink** are documented in this file.
+
+## [v1.0.3] - 2026-12-14
+
+### Added
+- **Full Cross-Platform Release Matrix:** Published `linux-amd64`, `linux-arm64`, `windows-x64`, `android-arm64-v8a`, and `android-universal` binaries together in a single verified release.
+- **Mandatory SHA-256 Verification in `install.sh`:** The installer now fetches `SHA256SUMS.txt` and aborts installation if any binary checksum is missing or mismatched.
+- **`nexus` Management CLI (`/usr/local/bin/nexus`):** Restored interactive and subcommand CLI (`status`, `info`, `logs`, `restart`, `start`, `stop`, `update`, `uninstall`).
+- **SSH & Cloudflare Zero Trust Tunnel Suite:** Full support for `ssh://` (password, Ed25519/RSA/ECDSA key, key+password MFA) and `ssh-cf://` (SSH over Cloudflare Zero Trust WebSocket).
+- **Low-Jitter Gaming DNS Engine:** EWMA jitter-aware resolver selection with sticky pinning for stable gaming latency.
+- **Security & Privacy Documentation:** Added `SECURITY.md`, `PRIVACY.md`, and per-artifact VirusTotal verification links.
+
+### Security & Fixes
+- **Firewall Lockdown in Domain Mode:** `install.sh` now closes the external panel port in UFW/firewalld/iptables when `--domain` is set, exposing the Web Panel exclusively over Caddy HTTPS (`:443`).
+- **Improved Edge Scanner & Auto-Connect:** Higher default latency tolerance, zero backward progress jumps, and faster single-click tunnel establishment.
+- **Redesigned Desktop/Mobile Profile Editor:** Cleaner visual configuration view alongside URI & raw JSON inspection.
 
 ---
 
-## [v1.0.0] — 2026-12-02 (Initial Public Closed-Source Release)
+## [v1.0.2] - 2026-12-13
 
-### Core & Server
-- **Unified v1.0.0 Versioning**: Standardized version stamps across server, client CLI, Flutter desktop/mobile apps, logs, and embedded Web Panel.
-- **Web Panel Default Control Plane**: Embedded native Go Web Control Panel with configurable listen port, custom URL base path (`panel_path`), admin credentials, and Let's Encrypt TLS/HTTPS.
-- **One-Line Server Installer (`install.sh`) & `nexus` CLI**:
-  - Automated Linux (`amd64`) deployment with SHA-256 checksum verification and `systemd` service (`nexuslink.service`).
-  - Interactive Web Panel setup wizard for **Port**, **URL Path**, **Domain**, **Real SSL Certificate (Let's Encrypt)**, and **live health verification**.
-  - Global `nexus` management command (`/usr/local/bin/nexus`) for status, start/stop/restart, live logs, SSL renewal, panel reconfiguration, and updates.
-- **High-Throughput Pacing & Security Hardening**:
-  - Packet pacing enabled by default for smoother upload/download throughput and lower jitter.
-  - High-entropy subscription identifiers (`/sub/<sub_id>`) and filtered share links (only active/enabled inbounds exposed).
-  - Accurate `DNS Tunnel Domain` reporting in server `-link` output when Zeron is active.
+### Added
+- Automated Caddy HTTPS reverse proxy and optional Cloudflare Zero Trust (`--cf-token`) setup in `install.sh`.
+- Atomic binary replacement (`install -m 755`) and `.gz` release asset support.
 
-### Client Applications (Windows & Android)
-- **Dashboard & Trust UX**:
-  - Accurate protection shield status (`Shield Ready` when disconnected, `Shield Active` when connected/protecting).
-  - Localized connection stages, non-duplicated error banners, clean RTL alignment, and custom NexusLink shield branding.
-- **Profiles & Subscriptions**:
-  - Atomic subscription updates (existing profiles are preserved if fetch fails; `lastSubscriptionUrl` saved).
-  - Delete-all profiles, smart clipboard importer (single URI, base64 subscription, subscription URL, multi-line URIs), and accurate protocol badges.
-- **Android & Windows Builds**:
-  - Signed Release APK (`arm64-v8a`, `armeabi-v7a`, `x86_64`) with R8 optimization and 32-bit ARM `relay_linux.go` splice fix.
-  - Portable Windows x64 Release bundle (`nexuslink.exe` + `nexuslink-client.exe`) and standalone CLI (`nexus status` offline formatting fixed).
-- **Scanners & Mesh**:
-  - Live `MeshGamingTab` peer/invite updates, Zeron `NS Domain / Host IP` override fix, safe GAS script key encoding, and deduplicated scanner fallback.
+---
+
+## [v1.0.1] - 2026-12-08
+
+### Added
+- Initial multi-platform release pipeline and Web Control Panel improvements.
+
+---
+
+## [v1.0.0] - 2026-12-02
+
+### Added
+- Initial closed-source release of NexusLink server, Web Control Panel, Windows client, and Android APK.
