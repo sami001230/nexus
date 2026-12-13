@@ -168,17 +168,29 @@ install_or_update_binary() {
     latest_tag=$(echo "$api_json" | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/' || true)
   fi
 
-  local download_url=""
+  local base_dl=""
   if [[ -n "$latest_tag" ]]; then
     log_info "Latest GitHub release detected: ${latest_tag}"
-    download_url="https://github.com/${GITHUB_REPO}/releases/download/${latest_tag}/${asset_name}"
+    base_dl="https://github.com/${GITHUB_REPO}/releases/download/${latest_tag}"
   else
-    download_url="https://github.com/${GITHUB_REPO}/releases/latest/download/${asset_name}"
+    base_dl="https://github.com/${GITHUB_REPO}/releases/latest/download"
   fi
 
-  if curl -fSL --max-time 60 -o "$tmp_bin" "$download_url" 2>/dev/null && [[ -s "$tmp_bin" ]] && head -c 4 "$tmp_bin" | grep -q $'\x7fELF'; then
-    chmod 755 "$tmp_bin"
-    mv -f "$tmp_bin" "$BIN_DST"
+  # Try gzipped release asset first (.gz), then raw binary
+  if curl -fSL --max-time 60 -o "${tmp_bin}.gz" "${base_dl}/${asset_name}.gz" 2>/dev/null && [[ -s "${tmp_bin}.gz" ]]; then
+    if gzip -dc "${tmp_bin}.gz" > "$tmp_bin" 2>/dev/null && [[ -s "$tmp_bin" ]] && head -c 4 "$tmp_bin" | grep -q $'\x7fELF'; then
+      rm -f "${tmp_bin}.gz"
+      install -m 755 "$tmp_bin" "$BIN_DST"
+      rm -f "$tmp_bin"
+      log_ok "Installed latest ${asset_name}.gz (${latest_tag:-latest}) from GitHub Releases."
+      return 0
+    fi
+    rm -f "${tmp_bin}.gz" "$tmp_bin"
+  fi
+
+  if curl -fSL --max-time 60 -o "$tmp_bin" "${base_dl}/${asset_name}" 2>/dev/null && [[ -s "$tmp_bin" ]] && head -c 4 "$tmp_bin" | grep -q $'\x7fELF'; then
+    install -m 755 "$tmp_bin" "$BIN_DST"
+    rm -f "$tmp_bin"
     log_ok "Installed latest ${asset_name} (${latest_tag:-latest}) from GitHub Releases."
     return 0
   fi
