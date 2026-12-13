@@ -1,124 +1,70 @@
-<p align="center">
-  <img src="assets/banner.jpg" alt="NexusLink Banner" width="100%" />
-</p>
+# NexusLink — World-Class Anti-DPI Core, Zero-Trust Tunnel & Cross-Platform Client
 
-<div dir="rtl" align="center">
-
-# نکسوس‌لینک (`NexusLink v1.0.0`)
-
-**نسل جدید پلتفرم ارتباطی امن، سریع و یکپارچه برای عبور از محدودیت‌های شبکه**
-
-[![Release](https://img.shields.io/badge/نسخه-v1.0.0-10B981?style=flat-square)](https://github.com/sami001230/nexus/releases/tag/v1.0.0)
-[![License](https://img.shields.io/badge/License-EULA%20%7C%20All%20Rights%20Reserved-1E293B?style=flat-square)](LICENSE)
-[![Platforms](https://img.shields.io/badge/پلتفرم‌ها-Windows%20%7C%20Android%20%7C%20Linux-0EA5E9?style=flat-square)](https://github.com/sami001230/nexus/releases)
-[![Changelog](https://img.shields.io/badge/تغییرات-Changelog-6366F1?style=flat-square)](CHANGELOG.md)
-
-**زبان صفحه:** **فارسی** · [English](README.en.md) · [Русский](README.ru.md)
-
-</div>
+**NexusLink** is a censorship-resistant, multi-transport VPN core (`go-core`), automated server & Web Control Panel (`install.sh` + `web-panel`), and cross-platform Flutter client (`Windows`, `Android`, `Linux`, `macOS`, `iOS`) engineered for extreme Deep Packet Inspection (DPI), stateful TCP reassembly, active probing, and national blackout environments.
 
 ---
 
-<div dir="rtl">
+## Quick One-Line Server Install (Auto-Updating + Auto-Caddy)
 
-## ✨ معرفی NexusLink
-
-**نکسوس‌لینک (`NexusLink`)** یک اکوسیستم کامل و مهندسی‌شده برای برقراری ارتباط آزاد، پایدار و پرسرعت است؛ جایی که سرور، پنل مدیریت تحت وب و اپلیکیشن‌های کلاینت به‌صورت کاملاً هماهنگ و از صفر برای عملکرد واقعی در شبکه‌های سخت طراحی شده‌اند.
-
-برخلاف هسته‌های سنتی که کاربر را درگیر فایل‌های پیچیده کانفیگ، ابزارهای متفرقه و افت سرعت آپلود یا نوسان پینگ می‌کنند، NexusLink تمام تجربه اتصال و مدیریت را در یک ساختار یکپارچه، سبک و آماده استفاده جمع کرده است:
-
-- **پایداری و سرعت واقعی**: بهینه‌سازی‌شده برای حفظ کیفیت دانلود و آپلود بدون افت ناگهانی و با کمترین نوسان (Jitter) و پینگ.
-- **مدیریت هوشمند و خودکار**: تطبیق خودکار با شرایط شبکه بدون نیاز به تنظیمات دستی پیچیده برای کاربر نهایی.
-- **پنل تحت وب اختصاصی**: مدیریت کامل سرور، کاربران، حجم و لینک‌های اشتراک به‌صورت پیش‌فرض از طریق پنل گرافیکی مدرن و سریع.
-- **اپلیکیشن‌های بومی و یکپارچه**: کلاینت رسمی برای **ویندوز** و **اندروید** با رابط کاربری تمیز و اتصال تک‌کلیکی.
-
----
-
-## 📥 دانلود نسخه `v1.0.0`
-
-تمامی فایل‌های رسمی در بخش **[صفحه ریلیزها (GitHub Releases)](https://github.com/sami001230/nexus/releases/tag/v1.0.0)** منتشر شده‌اند:
-
-| پلتفرم | فایل | دریافت |
-| :--- | :--- | :--- |
-| **ویندوز (گرافیکی)** | بسته پرتابل ویندوز ۶۴ بیتی | [دانلود ZIP](https://github.com/sami001230/nexus/releases/download/v1.0.0/NexusLink-Windows-x64-v1.0.0.zip) |
-| **اندروید** | فایل نصب امضاشده (همه معماری‌ها) | [دانلود APK](https://github.com/sami001230/nexus/releases/download/v1.0.0/NexusLink-Android-v1.0.0.apk) |
-| **کلاینت خط فرمان** | نسخه CLI ویندوز ۶۴ بیتی | [دانلود EXE](https://github.com/sami001230/nexus/releases/download/v1.0.0/nexuslink-client-windows-amd64.exe) |
-| **سرور لینوکس** | باینری سرور + پنل وب داخلی | [دانلود Linux](https://github.com/sami001230/nexus/releases/download/v1.0.0/nexuslink-server-linux-amd64) |
-| **کنترل اصالت** | فایل هش‌های SHA-256 | [SHA256SUMS](https://github.com/sami001230/nexus/releases/download/v1.0.0/SHA256SUMS.txt) |
-
-> 📋 برای مشاهده جزئیات تغییرات این نسخه، **[فایل تغییرات (CHANGELOG)](CHANGELOG.md)** یا **[صفحه Releases](https://github.com/sami001230/nexus/releases)** را ببینید.
-
----
-
-## ⚡ مقایسه NexusLink با Xray و Sing-box
-
-| قابلیت | NexusLink | Xray | Sing-box |
-| :--- | :---: | :---: | :---: |
-| **پنل وب بومی و پیش‌فرض** | ✅ داخلی | ❌ نیاز به پنل جدا | ❌ نیاز به پنل جدا |
-| **نصب تک‌خطی + SSL خودکار** | ✅ ویزارد کامل | ❌ دستی | ❌ دستی |
-| **دستور مدیریت سرور (`nexus`)** | ✅ داخلی | ❌ ندارد | ❌ ندارد |
-| **کلاینت رسمی ویندوز و اندروید** | ✅ بومی | ❌ متفرقه | ⚠️ پایه |
-| **مدیریت ترافیک و پهنای باند** | ✅ هوشمند | ⚠️ دستی | ⚠️ دستی |
-| **ساده‌سازی برای کاربر عادی** | ✅ تک‌کلیکی | ❌ پیچیده | ❌ پیچیده |
-
----
-
-## 🚀 نصب سریع سرور (تک‌خطی + ویزارد پنل تحت وب)
-
-روی سرور Ubuntu / Debian (`x86_64`) با دسترسی `root` دستور زیر را اجرا کنید:
-
-</div>
+Run as `root` on any Ubuntu / Debian / CentOS / AlmaLinux / Rocky Linux server. The installer **always checks and installs the latest release from GitHub**, automatically installs and configures **Caddy** (automatic HTTPS + active-probe decoy site), applies **BBR / low-latency kernel tuning**, opens firewall ports, and only asks for security credentials:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh)
 ```
 
-<div dir="rtl">
-
-### ویزارد نصب خودکار چه کارهایی انجام می‌دهد؟
-1. **دریافت و اعتبارسنجی امن**: دانلود آخرین باینری رسمی از Releases و بررسی خودکار `SHA-256`.
-2. **تنظیم پنل تحت وب (رابط پیش‌فرض)**:
-   - انتخاب **پورت پنل** و **مسیر آدرس دلخواه (`Path`)**
-   - تعیین **نام کاربری و رمز عبور** (یا ساخت خودکار رمز قوی)
-   - **اتصال دامنه و دریافت گواهی SSL معتبر (Let's Encrypt)** به‌صورت خودکار
-3. **راه‌اندازی سرویس و تست سلامت زنده**: فعال‌سازی سرویس `systemd`، بررسی پورت‌های باز، اعتبار SSL و تست پاسخگویی پنل.
-4. **فعال‌سازی دستور `nexus`**: از این پس با تایپ `nexus` در ترمینال، منوی مدیریت هسته در دسترس شماست.
-
----
-
-## 🛠️ مدیریت سرور با دستور `nexus`
-
-</div>
-
+### Non-Interactive / Zero-Trust Flags
 ```bash
-nexus
+bash <(curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh) \
+  --non-interactive \
+  --panel-port 8443 \
+  --panel-path /my-secret-panel \
+  --admin-user admin \
+  --admin-pass 'YourStrongPassword' \
+  --domain vpn.example.com \
+  --cf-token '<optional-cloudflare-zero-trust-tunnel-token>'
 ```
 
-<div dir="rtl">
+---
 
-| دستور سریع | کاربرد |
+## Core Transport & Anti-DPI Suite
+
+| Transport / Layer | Description & DPI Survivability |
 | :--- | :--- |
-| `nexus status` | نمایش وضعیت سرویس، آدرس پنل وب، اعتبار SSL و پورت‌ها |
-| `nexus restart` | راه‌اندازی مجدد هسته و پنل وب |
-| `nexus logs` | مشاهده لاگ‌های زنده سرور |
-| `nexus panel` | تغییر پورت، Path یا رمز عبور پنل |
-| `nexus ssl` | دریافت یا تمدید گواهی SSL واقعی برای دامنه |
-| `nexus update` | بروزرسانی خودکار هسته به آخرین نسخه |
-
-> 💡 **توجه:** پس از نصب، مدیریت کاربران، اشتراک‌ها و تنظیمات سرور به‌صورت پیش‌فرض از طریق **پنل تحت وب** انجام می‌شود.
+| **SSH + Cloudflare Zero Trust (`ssh-cf://`)** | Pure-Go SSH tunnel supporting **Password**, **Private Key (Ed25519/RSA/ECDSA + Passphrase)**, and **Key + Password MFA**, wrapped inside **uTLS Chrome 134+ WebSocket** over Cloudflare Zero Trust (`cloudflared access ssh` compatible, supports Clean CF Edge IPs & `CF-Access-Client-Id/Secret`). |
+| **Direct SSH (`ssh://`)** | Multiplexed low-latency SSH tunnel with `Password`, `KeyboardInteractive`, `PublicKey`, auto-keepalive, and automatic reconnect. |
+| **ShiroKhorshid (`shirokhorshid://`)** | In-process Psiphon core with enforced **Conduit (`INPROXY-WEBRTC-*`) + CDN Fronting (`FRONTED-MEEK-CDN-*`)** protocol locking (protected against server tactics overrides), IPv4-safe routing, and 0-jump Akamai/Fastly edge scanner. |
+| **Zeron DNS (`zeron://`)** | National-intranet survival DNS tunnel with 3-stage E2E Iran CIDR resolver scanner and AIMD pacing. |
+| **Gaming Low-Jitter DNS (`doh://`, `emergencydns://`)** | Non-Zeron DNS transports upgraded with **RFC 3550 EWMA Jitter Tracking** and **Sticky Hysteresis Resolver Pinning** (`Score = SRTT + 3 * Jitter`), eliminating mid-game ping spikes. |
+| **XHTTP / VLESS Reality / StealthTCP / WSS / H2-MASQUE** | Dual-core routing (NexusLink Native Go Core + embedded Xray-core) with Chrome 134+ JA4 parity, `X25519MLKEM768` PQ key-share + automatic 2nd-segment drop fallback, and **ML Classifier Shield** (packet-length histogram flattening + zero plaintext signatures). |
 
 ---
 
-## 📱 راهنمای سریع کلاینت
+## Universal URI Formats
 
-- **ویندوز**: فایل `NexusLink-Windows-x64-v1.0.0.zip` را استخراج کرده و `nexuslink.exe` را اجرا کنید (برای حالت TUN با دسترسی Administrator اجرا شود).
-- **اندروید**: فایل `NexusLink-Android-v1.0.0.apk` را نصب کنید، لینک اشتراک یا پروفایل خود را وارد کرده و دکمه اتصال را بزنید.
+- `ssh://user:pass@host:22#DirectSSH`
+- `ssh://user@host:22?key=<base64_pem>&passphrase=...#KeySSH`
+- `ssh-cf://user:pass@ssh.example.com:443?clean_ip=104.16.x.x&cf_id=...&cf_secret=...#CloudflareZeroTrustSSH`
+- `shirokhorshid://auto` | `shirokhorshid://edge?proto=conduit` | `shirokhorshid://edge?proto=cdn_fronting&ips=23.48.23.186`
+- `nexus://`, `zeron://`, `vless://`, `vmess://`, `trojan://`, `ss://`, `hysteria2://`, `tuic://`, `wg://`
 
 ---
 
-## 📄 لایسنس و مالکیت معنوی
+## Flutter Client (Hallmark Obsidian Telemetry UI)
+- Unified **Protocol Config Studio** (`Visual Config` + `URI & Raw JSON` segmented switcher) with full visual editors for **SSH (Password / Key / Key+Password / Cloudflare Zero Trust)**, **Zeron DNS**, and **Remote Subscriptions**.
+- Cross-platform production builds for **Windows (x64/ARM64)** and **Android (arm64-v8a/armeabi-v7a/x86_64)**, plus Linux/macOS support.
 
-**کلیه حقوق این نرم‌افزار متعلق به NexusLink است (© 2026 NexusLink — All Rights Reserved).**  
-استفاده از نسخه‌های اجرایی منتشرشده تابع شرایط **[توافق‌نامه رسمی مجوز کاربر نهایی (EULA)](LICENSE)** است.
+---
 
-</div>
+## Building from Source
+
+```bash
+# Go Core (Client & Linux Server)
+cd go-core
+go test -mod=vendor ./...
+go build -mod=vendor -ldflags="-s -w" -o nexuslink-client ./cmd/client
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -mod=vendor -ldflags="-s -w" -o nexuslink-server-linux-amd64 ./cmd/server
+
+# Flutter Desktop / Android Client
+flutter pub get
+flutter build windows --release
+```

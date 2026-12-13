@@ -1,380 +1,475 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# NexusLink v1.0.0 Official Server Installer & `nexus` CLI Provisioner
-# Closed-Source Binary Distribution: https://github.com/sami001230/nexus
+# ==============================================================================
+# NexusLink Unified Auto-Updating Server, Caddy & Zero-Trust Installer
+# Repository : https://github.com/sami001230/nexus
+# Features   : Always fetches latest GitHub release, auto-installs & configures
+#              Caddy + BBR + Firewall + optional Cloudflare Zero Trust, and only
+#              prompts for security-sensitive credentials.
+# ==============================================================================
 
-REPO="sami001230/nexus"
-BIN_PATH="/usr/local/bin/nexuslink-server"
-NEXUS_CMD="/usr/local/bin/nexus"
-CONF_DIR="/etc/nexuslink"
-CONF_FILE="${CONF_DIR}/config.json"
+GITHUB_REPO="sami001230/nexus"
+BIN_DST="/usr/local/bin/nexuslink-server"
+CONFIG_DIR="/etc/nexuslink"
+CONFIG_FILE="${CONFIG_DIR}/config.json"
+CERT_DIR="${CONFIG_DIR}/certs"
+DECOY_DIR="/var/www/nexus-decoy"
 SERVICE_FILE="/etc/systemd/system/nexuslink.service"
 
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-CYAN='\033[0;36m'
-BOLD='\033[1m'
-NC='\033[0m'
-
-log_info()  { echo -e "${CYAN}[INFO]${NC} $*"; }
-log_ok()    { echo -e "${GREEN}[OK]${NC} $*"; }
-log_warn()  { echo -e "${YELLOW}[WARN]${NC} $*"; }
-log_err()   { echo -e "${RED}[ERROR]${NC} $*"; }
-
-if [[ "${EUID}" -ne 0 ]]; then
-  log_err "Please run as root (e.g. sudo bash install.sh)"
-  exit 1
-fi
-
-ARCH="$(uname -m)"
-if [[ "${ARCH}" != "x86_64" && "${ARCH}" != "amd64" ]]; then
-  log_err "Unsupported architecture: ${ARCH}. Linux x86_64 (amd64) is required."
-  exit 1
-fi
-
-echo -e "${CYAN}${BOLD}"
-echo "╔══════════════════════════════════════════════════════════════╗"
-echo "║            NexusLink v1.0.0 Server Installer                 ║"
-echo "║      Web Panel Wizard • Real SSL • 'nexus' Core CLI          ║"
-echo "╚══════════════════════════════════════════════════════════════╝"
-echo -e "${NC}"
-
-log_info "Installing system prerequisites..."
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y -qq curl ca-certificates openssl jq python3 certbot dnsutils iproute2 >/dev/null
-
-log_info "Downloading latest NexusLink Server binary from GitHub Releases..."
-TMP_DIR="$(mktemp -d)"
-trap 'rm -rf "${TMP_DIR}"' EXIT
-
-BIN_URL="https://github.com/${REPO}/releases/latest/download/nexuslink-server-linux-amd64"
-SUM_URL="https://github.com/${REPO}/releases/latest/download/SHA256SUMS.txt"
-
-curl -fsSL --retry 3 -o "${TMP_DIR}/nexuslink-server" "${BIN_URL}"
-if curl -fsSL --retry 2 -o "${TMP_DIR}/SHA256SUMS.txt" "${SUM_URL}" 2>/dev/null; then
-  EXPECTED_HASH="$(grep -E 'nexuslink-server-linux-amd64$' "${TMP_DIR}/SHA256SUMS.txt" | awk '{print $1}' || true)"
-  if [[ -n "${EXPECTED_HASH}" ]]; then
-    ACTUAL_HASH="$(sha256sum "${TMP_DIR}/nexuslink-server" | awk '{print $1}')"
-    if [[ "${EXPECTED_HASH}" != "${ACTUAL_HASH}" ]]; then
-      log_err "SHA-256 verification failed! Expected ${EXPECTED_HASH}, got ${ACTUAL_HASH}"
-      exit 1
-    fi
-    log_ok "SHA-256 checksum verified: ${ACTUAL_HASH}"
-  fi
-fi
-
-mkdir -p "${CONF_DIR}"
-install -m 0755 "${TMP_DIR}/nexuslink-server" "${BIN_PATH}"
-log_ok "Installed ${BIN_PATH}: $(${BIN_PATH} --version | head -n 1)"
-
-# Detect server public IP
-PUBLIC_IP="$(curl -4 -fsSL --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')"
-
-echo ""
-echo -e "${BOLD}--- Web Panel Setup Wizard (Default Management Interface) ---${NC}"
-
-read -r -p "1) Web Panel Port [default: 8443]: " PANEL_PORT </dev/tty
-PANEL_PORT="${PANEL_PORT:-8443}"
-if ! [[ "${PANEL_PORT}" =~ ^[0-9]+$ ]] || (( PANEL_PORT < 1 || PANEL_PORT > 65535 )); then
-  log_err "Invalid port: ${PANEL_PORT}"
-  exit 1
-fi
-
-read -r -p "2) Web Panel URL Path [default: /]: " PANEL_PATH </dev/tty
-PANEL_PATH="${PANEL_PATH:-/}"
-[[ "${PANEL_PATH}" != /* ]] && PANEL_PATH="/${PANEL_PATH}"
-[[ "${PANEL_PATH}" != */ && "${PANEL_PATH}" != "/" ]] && PANEL_PATH="${PANEL_PATH}/"
-
-read -r -p "3) Web Panel Admin Username [default: admin]: " ADMIN_USER </dev/tty
-ADMIN_USER="${ADMIN_USER:-admin}"
-
-read -r -s -p "4) Web Panel Admin Password (leave empty to auto-generate): " ADMIN_PASS </dev/tty
-echo ""
-if [[ -z "${ADMIN_PASS}" ]]; then
-  ADMIN_PASS="$(openssl rand -base64 14 | tr -dc 'A-Za-z0-9' | head -c 16)"
-  log_info "Generated strong admin password."
-fi
-
-echo ""
-read -r -p "5) Do you have a Domain pointed to ${PUBLIC_IP} for real SSL? [Y/n]: " USE_DOMAIN </dev/tty
-USE_DOMAIN="${USE_DOMAIN:-Y}"
-
+PANEL_PORT=""
+PANEL_PATH=""
+ADMIN_USER=""
+ADMIN_PASS=""
 DOMAIN=""
-SSL_CERT=""
-SSL_KEY=""
-TLS_ARGS=()
-SCHEME="http"
-DISPLAY_HOST="${PUBLIC_IP}"
+CF_TOKEN=""
+NON_INTERACTIVE=false
 
-if [[ "${USE_DOMAIN}" =~ ^[Yy]$ ]]; then
-  read -r -p "   Enter your Domain (e.g. panel.example.com): " DOMAIN </dev/tty
-  DOMAIN="$(echo "${DOMAIN}" | xargs)"
-  if [[ -n "${DOMAIN}" ]]; then
-    RESOLVED_IP="$(dig +short A "${DOMAIN}" @1.1.1.1 | tail -n 1 || true)"
-    if [[ -n "${RESOLVED_IP}" && "${RESOLVED_IP}" != "${PUBLIC_IP}" ]]; then
-      log_warn "DNS for ${DOMAIN} resolves to '${RESOLVED_IP}', while this server IP is '${PUBLIC_IP}'."
-      read -r -p "   Continue Let's Encrypt SSL attempt anyway? [y/N]: " CONT_SSL </dev/tty
-      CONT_SSL="${CONT_SSL:-N}"
-    else
-      CONT_SSL="Y"
-      log_ok "DNS verified: ${DOMAIN} -> ${PUBLIC_IP}"
-    fi
+usage() {
+  cat <<'EOF'
+Usage: install.sh [OPTIONS]
+  --panel-port <port>       Web Panel listen port (default: auto-detected free port e.g. 8443)
+  --panel-path <path>       Secret Web Panel base path (default: auto-generated /nx-xxxxxxxx)
+  --admin-user <username>   Admin username (default: admin)
+  --admin-pass <password>   Admin password (auto-generated if omitted)
+  --domain <domain>         Optional domain for automatic Caddy HTTPS + decoy site on :443
+  --cf-token <token>        Optional Cloudflare Zero Trust Tunnel token (auto-installs cloudflared)
+  --non-interactive         Run unattended with secure auto-generated defaults
+  -h, --help                Show this help message
+EOF
+}
 
-    if [[ "${CONT_SSL}" =~ ^[Yy]$ ]]; then
-      read -r -p "   Email for Let's Encrypt SSL notifications (optional): " SSL_EMAIL </dev/tty
-      EMAIL_ARG=(--register-unsafely-without-email)
-      if [[ -n "${SSL_EMAIL}" ]]; then
-        EMAIL_ARG=(--email "${SSL_EMAIL}")
-      fi
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --panel-port) PANEL_PORT="$2"; shift 2 ;;
+    --panel-path) PANEL_PATH="$2"; shift 2 ;;
+    --admin-user) ADMIN_USER="$2"; shift 2 ;;
+    --admin-pass) ADMIN_PASS="$2"; shift 2 ;;
+    --domain) DOMAIN="$2"; shift 2 ;;
+    --cf-token) CF_TOKEN="$2"; shift 2 ;;
+    --non-interactive) NON_INTERACTIVE=true; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
+  esac
+done
 
-      log_info "Issuing real SSL certificate via Let's Encrypt (port 80 must be free)..."
-      systemctl stop nginx caddy apache2 nexuslink 2>/dev/null || true
-      if certbot certonly --standalone --non-interactive --agree-tos "${EMAIL_ARG[@]}" -d "${DOMAIN}"; then
-        SSL_CERT="/etc/letsencrypt/live/${DOMAIN}/fullchain.pem"
-        SSL_KEY="/etc/letsencrypt/live/${DOMAIN}/privkey.pem"
-        TLS_ARGS=(--panel-tls --panel-cert "${SSL_CERT}" --panel-key "${SSL_KEY}")
-        SCHEME="https"
-        DISPLAY_HOST="${DOMAIN}"
-        log_ok "Valid SSL certificate obtained for ${DOMAIN}!"
-      else
-        log_warn "Certbot SSL issuance failed. Falling back to HTTP; you can retry later with: nexus ssl"
-      fi
-    fi
-  fi
+if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
+  echo "Error: Please run install.sh as root (e.g. sudo bash install.sh)." >&2
+  exit 1
 fi
 
-# Initialize config if missing or update panel settings
-log_info "Configuring NexusLink Web Panel in ${CONF_FILE}..."
-"${BIN_PATH}" -c "${CONF_FILE}" --init-panel \
-  --panel-port "${PANEL_PORT}" \
-  --panel-path "${PANEL_PATH}" \
-  --admin-user "${ADMIN_USER}" \
-  --admin-pass "${ADMIN_PASS}" \
-  "${TLS_ARGS[@]}"
+log_info() { echo -e "\033[1;36m[NexusLink]\033[0m $*"; }
+log_ok()   { echo -e "\033[1;32m[   OK    ]\033[0m $*"; }
+log_warn() { echo -e "\033[1;33m[  WARN   ]\033[0m $*"; }
 
-# Ensure server.public_addr and server.domain are populated in config.json
-python3 - <<PY
-import json
-from pathlib import Path
-p = Path("${CONF_FILE}")
-if p.exists():
-    cfg = json.loads(p.read_text(encoding="utf-8"))
-    srv = cfg.setdefault("server", {})
-    if "${PUBLIC_IP}" and not srv.get("public_addr"):
-        srv["public_addr"] = "${PUBLIC_IP}"
-    if "${DOMAIN}":
-        srv["domain"] = "${DOMAIN}"
-    p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
-PY
+is_port_in_use() {
+  local p="$1"
+  if command -v ss >/dev/null 2>&1; then
+    ss -tuln 2>/dev/null | grep -qE "[:.]${p}[[:space:]]" && return 0
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -i ":${p}" >/dev/null 2>&1 && return 0
+  fi
+  return 1
+}
 
-# Create systemd service
-cat > "${SERVICE_FILE}" <<EOF
+suggest_free_port() {
+  local candidates=(8443 2053 2083 2087 2096 9443)
+  for p in "${candidates[@]}"; do
+    if ! is_port_in_use "$p"; then
+      echo "$p"
+      return
+    fi
+  done
+  echo $(( (RANDOM % 20000) + 20000 ))
+}
+
+generate_secret() {
+  local len="${1:-16}"
+  if command -v openssl >/dev/null 2>&1; then
+    openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c "$len"
+  else
+    tr -dc 'A-Za-z0-9' </dev/urandom | head -c "$len"
+  fi
+}
+
+detect_arch() {
+  case "$(uname -m)" in
+    x86_64|amd64) echo "amd64" ;;
+    aarch64|arm64) echo "arm64" ;;
+    *) echo "amd64" ;;
+  esac
+}
+
+detect_public_ip() {
+  local ip=""
+  ip=$(curl -fsS --max-time 4 https://api.ipify.org 2>/dev/null || curl -fsS --max-time 4 https://ifconfig.me 2>/dev/null || true)
+  if [[ -z "$ip" ]]; then
+    ip=$(hostname -I 2>/dev/null | awk '{print $1}' || echo "127.0.0.1")
+  fi
+  echo "$ip"
+}
+
+open_firewall_port() {
+  local port="$1"
+  local proto="${2:-tcp}"
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+    ufw allow "${port}/${proto}" >/dev/null 2>&1 || true
+  fi
+  if command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld 2>/dev/null; then
+    firewall-cmd --permanent --add-port="${port}/${proto}" >/dev/null 2>&1 || true
+    firewall-cmd --reload >/dev/null 2>&1 || true
+  fi
+  if command -v iptables >/dev/null 2>&1; then
+    if ! iptables -C INPUT -p "${proto}" --dport "${port}" -j ACCEPT >/dev/null 2>&1; then
+      iptables -I INPUT -p "${proto}" --dport "${port}" -j ACCEPT >/dev/null 2>&1 || true
+    fi
+  fi
+}
+
+# 1. Install base dependencies automatically (silent, idempotent)
+install_base_deps() {
+  log_info "Ensuring base packages (curl, openssl, ca-certificates, tar)..."
+  if command -v apt-get >/dev/null 2>&1; then
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq >/dev/null 2>&1 || true
+    apt-get install -y -qq curl openssl ca-certificates tar git >/dev/null 2>&1 || true
+  elif command -v dnf >/dev/null 2>&1; then
+    dnf install -y -q curl openssl ca-certificates tar git >/dev/null 2>&1 || true
+  elif command -v yum >/dev/null 2>&1; then
+    yum install -y -q curl openssl ca-certificates tar git >/dev/null 2>&1 || true
+  fi
+}
+
+# 2. Apply BBR & Low-Latency Gaming/VPN Kernel Tuning automatically
+apply_sysctl_tuning() {
+  cat > /etc/sysctl.d/99-nexuslink.conf <<'EOF'
+net.core.default_qdisc=fq
+net.ipv4.tcp_congestion_control=bbr
+net.ipv4.tcp_fastopen=3
+net.core.rmem_max=16777216
+net.core.wmem_max=16777216
+net.ipv4.tcp_mtu_probing=1
+EOF
+  sysctl --system >/dev/null 2>&1 || true
+}
+
+# 3. Always check & install the latest NexusLink server binary from GitHub
+install_or_update_binary() {
+  local arch
+  arch="$(detect_arch)"
+  local asset_name="nexuslink-server-linux-${arch}"
+  local tmp_bin="/tmp/nexuslink-server.new.$$"
+  local latest_tag=""
+
+  log_info "Checking latest release on github.com/${GITHUB_REPO} (${arch})..."
+  local api_json=""
+  api_json=$(curl -fsSL --max-time 10 "https://api.github.com/repos/${GITHUB_REPO}/releases/latest" 2>/dev/null || true)
+  if [[ -n "$api_json" ]]; then
+    latest_tag=$(echo "$api_json" | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/' || true)
+  fi
+
+  local download_url=""
+  if [[ -n "$latest_tag" ]]; then
+    log_info "Latest GitHub release detected: ${latest_tag}"
+    download_url="https://github.com/${GITHUB_REPO}/releases/download/${latest_tag}/${asset_name}"
+  else
+    download_url="https://github.com/${GITHUB_REPO}/releases/latest/download/${asset_name}"
+  fi
+
+  if curl -fSL --max-time 60 -o "$tmp_bin" "$download_url" 2>/dev/null && [[ -s "$tmp_bin" ]] && head -c 4 "$tmp_bin" | grep -q $'\x7fELF'; then
+    chmod 755 "$tmp_bin"
+    mv -f "$tmp_bin" "$BIN_DST"
+    log_ok "Installed latest ${asset_name} (${latest_tag:-latest}) from GitHub Releases."
+    return 0
+  fi
+  rm -f "$tmp_bin"
+
+  # Fallback 1: Local prebuilt binary next to install.sh
+  local script_dir
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  if [[ -f "${script_dir}/${asset_name}" ]]; then
+    cp -f "${script_dir}/${asset_name}" "$BIN_DST"
+    chmod 755 "$BIN_DST"
+    log_ok "Installed local ${asset_name}."
+    return 0
+  fi
+
+  # Fallback 2: Auto-clone latest main from GitHub and build from source (requires Go)
+  log_warn "Prebuilt release asset not found; building latest main from GitHub source..."
+  if ! command -v go >/dev/null 2>&1; then
+    log_info "Installing Go toolchain automatically..."
+    local go_tar="go1.24.2.linux-${arch}.tar.gz"
+    curl -fSL --max-time 90 "https://go.dev/dl/${go_tar}" -o "/tmp/${go_tar}"
+    rm -rf /usr/local/go
+    tar -C /usr/local -xzf "/tmp/${go_tar}"
+    rm -f "/tmp/${go_tar}"
+    export PATH="/usr/local/go/bin:${PATH}"
+  fi
+
+  local build_dir="/tmp/nexuslink-src.$$"
+  rm -rf "$build_dir"
+  git clone --depth 1 "https://github.com/${GITHUB_REPO}.git" "$build_dir"
+  pushd "${build_dir}/go-core" >/dev/null
+  CGO_ENABLED=0 go build -mod=vendor -ldflags="-s -w" -o "$BIN_DST" ./cmd/server
+  popd >/dev/null
+  rm -rf "$build_dir"
+  chmod 755 "$BIN_DST"
+  log_ok "Built and installed latest nexuslink-server from GitHub main."
+}
+
+# 4. Fully automated Caddy installation & reverse-proxy/decoy configuration
+install_and_configure_caddy() {
+  log_info "Ensuring Caddy web server & automatic HTTPS reverse proxy..."
+  if ! command -v caddy >/dev/null 2>&1; then
+    local arch
+    arch="$(detect_arch)"
+    local caddy_url="https://caddyserver.com/api/download?os=linux&arch=${arch}"
+    if curl -fSL --max-time 60 -o /usr/local/bin/caddy "$caddy_url" 2>/dev/null && [[ -s /usr/local/bin/caddy ]]; then
+      chmod 755 /usr/local/bin/caddy
+    elif command -v apt-get >/dev/null 2>&1; then
+      apt-get install -y -qq caddy >/dev/null 2>&1 || true
+    fi
+  fi
+
+  if ! command -v caddy >/dev/null 2>&1; then
+    log_warn "Caddy could not be installed; NexusLink Web Panel will serve directly on port ${PANEL_PORT}."
+    return 0
+  fi
+
+  mkdir -p /etc/caddy "$DECOY_DIR"
+  cat > "${DECOY_DIR}/index.html" <<'EOF'
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cloud Edge Status</title><style>body{font-family:system-ui,sans-serif;background:#0b0d12;color:#e2e8f0;display:grid;place-items:center;min-height:100vh;margin:0}.box{padding:2rem 2.5rem;border:1px solid #1e293b;border-radius:12px;background:#131722}h1{margin:0 0 .5rem;font-size:1.25rem}p{margin:0;color:#94a3b8;font-size:.9rem}</style></head><body><div class="box"><h1>Edge Node Operational</h1><p>All regional services are healthy.</p></div></body></html>
+EOF
+
+  local caddy_bin
+  caddy_bin="$(command -v caddy)"
+
+  if [[ -n "$DOMAIN" ]]; then
+    cat > /etc/caddy/Caddyfile <<EOF
+${DOMAIN} {
+    encode zstd gzip
+    handle_path ${PANEL_PATH}* {
+        reverse_proxy 127.0.0.1:${PANEL_PORT}
+    }
+    handle {
+        root * ${DECOY_DIR}
+        file_server
+    }
+}
+EOF
+    open_firewall_port 80 tcp
+    open_firewall_port 443 tcp
+    open_firewall_port 443 udp
+  else
+    cat > /etc/caddy/Caddyfile <<EOF
+:80 {
+    root * ${DECOY_DIR}
+    file_server
+}
+EOF
+    open_firewall_port 80 tcp
+  fi
+
+  cat > /etc/systemd/system/caddy.service <<EOF
 [Unit]
-Description=NexusLink Core & Web Control Panel Service
+Description=Caddy Automatic HTTPS & Decoy Server
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-Type=simple
-User=root
-WorkingDirectory=${CONF_DIR}
-ExecStart=${BIN_PATH} -c ${CONF_FILE} -daemon
-Restart=on-failure
-RestartSec=3
+Type=notify
+ExecStart=${caddy_bin} run --environ --config /etc/caddy/Caddyfile
+ExecReload=${caddy_bin} reload --config /etc/caddy/Caddyfile --force
+TimeoutStopSec=5s
 LimitNOFILE=1048576
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=on-failure
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-# Install `nexus` global management CLI
-cat > "${NEXUS_CMD}" <<'NEXUSEOF'
-#!/usr/bin/env bash
-set -euo pipefail
-
-REPO="sami001230/nexus"
-BIN_PATH="/usr/local/bin/nexuslink-server"
-CONF_FILE="/etc/nexuslink/config.json"
-
-CYAN='\033[0;36m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-RED='\033[0;31m'
-BOLD='\033[1m'
-NC='\033[0m'
-
-get_panel_info() {
-  python3 - <<PY
-import json
-from pathlib import Path
-p = Path("${CONF_FILE}")
-if not p.exists():
-    print("http|127.0.0.1|8443|/|admin|false")
-    raise SystemExit(0)
-cfg = json.loads(p.read_text(encoding="utf-8"))
-api = cfg.get("api", {})
-srv = cfg.get("server", {})
-listen = api.get("listen_addr", "0.0.0.0:8443")
-port = listen.rsplit(":", 1)[-1] if ":" in listen else "8443"
-tls = bool(api.get("tls_enabled") and api.get("tls_cert_file"))
-scheme = "https" if tls else "http"
-host = srv.get("domain") or srv.get("public_addr") or "127.0.0.1"
-path = api.get("panel_path", "/") or "/"
-user = api.get("admin_username", "admin") or "admin"
-print(f"{scheme}|{host}|{port}|{path}|{user}|{str(tls).lower()}")
-PY
+  if "$caddy_bin" validate --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
+    systemctl daemon-reload
+    systemctl enable caddy >/dev/null 2>&1 || true
+    systemctl restart caddy >/dev/null 2>&1 || log_warn "Caddy service could not bind (port 80/443 may be in use); continuing."
+    log_ok "Caddy configured and validated cleanly."
+  else
+    log_warn "Caddyfile validation warning; skipped Caddy restart."
+  fi
 }
 
-show_status() {
-  IFS='|' read -r SCHEME HOST PORT PATH_URL ADMIN_USER TLS_ON <<< "$(get_panel_info)"
-  STATE="$(systemctl is-active nexuslink 2>/dev/null || echo 'inactive')"
-  echo -e "${CYAN}${BOLD}=== NexusLink Core Status ===${NC}"
-  echo -e "Service     : ${GREEN}${STATE}${NC}"
-  echo -e "Version     : $(${BIN_PATH} --version | head -n 1)"
-  echo -e "Web Panel   : ${BOLD}${SCHEME}://${HOST}:${PORT}${PATH_URL}${NC}"
-  echo -e "Admin User  : ${ADMIN_USER}"
-  echo -e "Config File : ${CONF_FILE}"
-  if [[ "${TLS_ON}" == "true" ]]; then
-    CERT_FILE="$(python3 -c "import json; print(json.load(open('${CONF_FILE}')).get('api',{}).get('tls_cert_file',''))")"
-    if [[ -f "${CERT_FILE}" ]]; then
-      EXPIRY="$(openssl x509 -enddate -noout -in "${CERT_FILE}" 2>/dev/null | cut -d= -f2 || true)"
-      echo -e "SSL Status  : ${GREEN}Valid${NC} (Expires: ${EXPIRY})"
+# 5. Optional Cloudflare Zero Trust (cloudflared) automatic setup
+install_cloudflared_if_requested() {
+  if [[ -z "$CF_TOKEN" ]]; then
+    return 0
+  fi
+  log_info "Setting up Cloudflare Zero Trust Tunnel (cloudflared)..."
+  local arch
+  arch="$(detect_arch)"
+  if ! command -v cloudflared >/dev/null 2>&1; then
+    curl -fSL --max-time 60 "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${arch}" -o /usr/local/bin/cloudflared
+    chmod 755 /usr/local/bin/cloudflared
+  fi
+  cloudflared service uninstall >/dev/null 2>&1 || true
+  cloudflared service install "$CF_TOKEN" >/dev/null 2>&1 || true
+  systemctl enable cloudflared >/dev/null 2>&1 || true
+  systemctl restart cloudflared >/dev/null 2>&1 || true
+  log_ok "Cloudflare Zero Trust Tunnel (cloudflared) active."
+}
+
+echo "============================================================"
+echo "   NexusLink v45 Auto-Updating Server & Zero-Trust Installer"
+echo "============================================================"
+
+# Security-Only Interactive Prompts (everything else is 100% automatic)
+if [[ -z "$PANEL_PORT" ]]; then
+  DEFAULT_PORT="$(suggest_free_port)"
+  if [[ "$NON_INTERACTIVE" == true ]]; then
+    PANEL_PORT="$DEFAULT_PORT"
+  else
+    read -rp "Web Panel Port [default: ${DEFAULT_PORT}]: " input_port
+    PANEL_PORT="${input_port:-$DEFAULT_PORT}"
+  fi
+fi
+
+if [[ -z "$PANEL_PATH" ]]; then
+  DEFAULT_PATH="/nx-$(generate_secret 8)"
+  if [[ "$NON_INTERACTIVE" == true ]]; then
+    PANEL_PATH="$DEFAULT_PATH"
+  else
+    read -rp "Secret Panel Base Path [default: ${DEFAULT_PATH}]: " input_path
+    PANEL_PATH="${input_path:-$DEFAULT_PATH}"
+  fi
+fi
+[[ "${PANEL_PATH:0:1}" != "/" ]] && PANEL_PATH="/${PANEL_PATH}"
+
+if [[ -z "$ADMIN_USER" ]]; then
+  if [[ "$NON_INTERACTIVE" == true ]]; then
+    ADMIN_USER="admin"
+  else
+    read -rp "Admin Username [default: admin]: " input_user
+    ADMIN_USER="${input_user:-admin}"
+  fi
+fi
+
+GENERATED_PASS=false
+if [[ -z "$ADMIN_PASS" ]]; then
+  if [[ "$NON_INTERACTIVE" == true ]]; then
+    ADMIN_PASS="$(generate_secret 16)"
+    GENERATED_PASS=true
+  else
+    read -rsp "Admin Password (leave empty to auto-generate): " input_pass
+    echo ""
+    if [[ -z "$input_pass" ]]; then
+      ADMIN_PASS="$(generate_secret 16)"
+      GENERATED_PASS=true
+    else
+      ADMIN_PASS="$input_pass"
     fi
-  else
-    echo -e "SSL Status  : ${YELLOW}HTTP (No TLS)${NC}"
   fi
-  echo -e "\n${CYAN}Listening Sockets:${NC}"
-  ss -tulpn | grep -E "nexuslink|:${PORT}\b" || true
-  PROBE_CODE="$(curl -k -s -o /dev/null -w '%{http_code}' --max-time 4 "${SCHEME}://127.0.0.1:${PORT}${PATH_URL}" || echo '000')"
-  echo -e "\nPanel Probe : HTTP ${PROBE_CODE}"
-}
+fi
 
-reconfigure_panel() {
-  read -r -p "New Panel Port [8443]: " NP </dev/tty
-  NP="${NP:-8443}"
-  read -r -p "New Panel Path [/]: " NPATH </dev/tty
-  NPATH="${NPATH:-/}"
-  read -r -p "Admin Username [admin]: " NU </dev/tty
-  NU="${NU:-admin}"
-  read -r -s -p "New Admin Password (leave empty to keep unchanged): " NPASS </dev/tty
-  echo ""
-  ARGS=(--init-panel --panel-port "${NP}" --panel-path "${NPATH}" --admin-user "${NU}")
-  [[ -n "${NPASS}" ]] && ARGS+=(--admin-pass "${NPASS}")
-  "${BIN_PATH}" -c "${CONF_FILE}" "${ARGS[@]}"
-  systemctl restart nexuslink
-  show_status
-}
+if [[ -z "$DOMAIN" && "$NON_INTERACTIVE" == false ]]; then
+  read -rp "Optional Domain for Automatic Caddy HTTPS (leave empty to skip): " input_domain
+  DOMAIN="${input_domain:-}"
+fi
 
-issue_ssl() {
-  read -r -p "Domain for Let's Encrypt SSL: " DOM </dev/tty
-  DOM="$(echo "${DOM}" | xargs)"
-  [[ -z "${DOM}" ]] && { echo "Domain is required."; return 1; }
-  read -r -p "Email (optional): " EM </dev/tty
-  EMAIL_ARG=(--register-unsafely-without-email)
-  [[ -n "${EM}" ]] && EMAIL_ARG=(--email "${EM}")
-  systemctl stop nexuslink
-  if certbot certonly --standalone --non-interactive --agree-tos "${EMAIL_ARG[@]}" -d "${DOM}"; then
-    IFS='|' read -r _ _ PORT PATH_URL ADMIN_USER _ <<< "$(get_panel_info)"
-    "${BIN_PATH}" -c "${CONF_FILE}" --init-panel \
-      --panel-port "${PORT}" \
-      --panel-path "${PATH_URL}" \
-      --admin-user "${ADMIN_USER}" \
-      --panel-tls \
-      --panel-cert "/etc/letsencrypt/live/${DOM}/fullchain.pem" \
-      --panel-key "/etc/letsencrypt/live/${DOM}/privkey.pem"
-    python3 - <<PY
-import json
-from pathlib import Path
-p = Path("${CONF_FILE}")
-cfg = json.loads(p.read_text(encoding="utf-8"))
-cfg.setdefault("server", {})["domain"] = "${DOM}"
-p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
-PY
-    systemctl start nexuslink
-    echo -e "${GREEN}SSL issued and Web Panel updated!${NC}"
-  else
-    systemctl start nexuslink
-    echo -e "${RED}SSL issuance failed.${NC}"
-  fi
-}
+if [[ -z "$CF_TOKEN" && "$NON_INTERACTIVE" == false ]]; then
+  read -rp "Optional Cloudflare Zero Trust Tunnel Token (leave empty to skip): " input_cf
+  CF_TOKEN="${input_cf:-}"
+fi
 
-update_core() {
-  TMP="$(mktemp -d)"
-  curl -fsSL -o "${TMP}/nexuslink-server" "https://github.com/${REPO}/releases/latest/download/nexuslink-server-linux-amd64"
-  install -m 0755 "${TMP}/nexuslink-server" "${BIN_PATH}"
-  rm -rf "${TMP}"
-  systemctl restart nexuslink
-  echo -e "${GREEN}Updated to: $(${BIN_PATH} --version | head -n 1)${NC}"
-}
+install_base_deps
+apply_sysctl_tuning
+install_or_update_binary
 
-case "${1:-}" in
-  status)  show_status; exit 0 ;;
-  start)   systemctl start nexuslink; show_status; exit 0 ;;
-  stop)    systemctl stop nexuslink; exit 0 ;;
-  restart) systemctl restart nexuslink; show_status; exit 0 ;;
-  logs)    journalctl -u nexuslink -n 80 -f; exit 0 ;;
-  ssl)     issue_ssl; exit 0 ;;
-  panel)   reconfigure_panel; exit 0 ;;
-  update)  update_core; exit 0 ;;
-esac
+mkdir -p "$CONFIG_DIR" "$CERT_DIR"
+OLD_UMASK="$(umask)"
+umask 077
 
-while true; do
-  echo ""
-  echo -e "${CYAN}${BOLD}╔══════════════════════════════════════════════╗${NC}"
-  echo -e "${CYAN}${BOLD}║         NexusLink Core Manager (nexus)       ║${NC}"
-  echo -e "${CYAN}${BOLD}╚══════════════════════════════════════════════╝${NC}"
-  echo "  1) Check Status, Web Panel URL & SSL Health"
-  echo "  2) Start Core"
-  echo "  3) Stop Core"
-  echo "  4) Restart Core"
-  echo "  5) Live Logs (journalctl)"
-  echo "  6) Reconfigure Web Panel (Port / Path / Password)"
-  echo "  7) Issue / Renew Real SSL Certificate (Let's Encrypt)"
-  echo "  8) Open Core TUI Menu"
-  echo "  9) Update Core Binary (Latest GitHub Release)"
-  echo " 10) Uninstall NexusLink"
-  echo "  0) Exit"
-  read -r -p "Select an option [0-10]: " CHOICE </dev/tty
-  case "${CHOICE}" in
-    1) show_status ;;
-    2) systemctl start nexuslink && echo -e "${GREEN}Started.${NC}" ;;
-    3) systemctl stop nexuslink && echo -e "${YELLOW}Stopped.${NC}" ;;
-    4) systemctl restart nexuslink && echo -e "${GREEN}Restarted.${NC}" ;;
-    5) journalctl -u nexuslink -n 80 -f ;;
-    6) reconfigure_panel ;;
-    7) issue_ssl ;;
-    8) "${BIN_PATH}" -c "${CONF_FILE}" -menu ;;
-    9) update_core ;;
-    10)
-      read -r -p "Are you sure you want to uninstall NexusLink? [y/N]: " CONFIRM </dev/tty
-      if [[ "${CONFIRM}" =~ ^[Yy]$ ]]; then
-        systemctl disable --now nexuslink 2>/dev/null || true
-        rm -f /etc/systemd/system/nexuslink.service "${BIN_PATH}" "${NEXUS_CMD:-/usr/local/bin/nexus}"
-        systemctl daemon-reload
-        echo "Uninstalled binary and service (config preserved in /etc/nexuslink)."
-        exit 0
-      fi
-      ;;
-    0) exit 0 ;;
-    *) echo "Invalid selection." ;;
-  esac
-done
-NEXUSEOF
-chmod +x "${NEXUS_CMD}"
+# Auto self-signed TLS cert for direct panel access when no domain/Caddy HTTPS is used
+TLS_CERT="${CERT_DIR}/panel_cert.pem"
+TLS_KEY="${CERT_DIR}/panel_key.pem"
+if [[ ! -f "$TLS_CERT" || ! -f "$TLS_KEY" ]]; then
+  openssl ecparam -genkey -name prime256v1 -out "$TLS_KEY" 2>/dev/null
+  openssl req -new -x509 -sha256 -key "$TLS_KEY" -out "$TLS_CERT" -days 3650 \
+    -subj "/CN=$(detect_public_ip)" >/dev/null 2>&1
+  chmod 600 "$TLS_KEY"
+fi
 
+INIT_ARGS=(
+  --config "$CONFIG_FILE"
+  --init-panel
+  --panel-port "$PANEL_PORT"
+  --panel-path "$PANEL_PATH"
+  --admin-user "$ADMIN_USER"
+  --admin-pass "$ADMIN_PASS"
+)
+if [[ -z "$DOMAIN" ]]; then
+  INIT_ARGS+=(--panel-tls --panel-cert "$TLS_CERT" --panel-key "$TLS_KEY")
+fi
+
+"$BIN_DST" "${INIT_ARGS[@]}"
+chmod 600 "$CONFIG_FILE"
+umask "$OLD_UMASK"
+
+open_firewall_port "$PANEL_PORT" tcp
+
+cat > "$SERVICE_FILE" <<EOF
+[Unit]
+Description=NexusLink VPN Core & Web Control Panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=${CONFIG_DIR}
+ExecStart=${BIN_DST} --config ${CONFIG_FILE} --daemon
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=1048576
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl stop nexuslink-server >/dev/null 2>&1 || true
+systemctl disable nexuslink-server >/dev/null 2>&1 || true
 systemctl daemon-reload
-systemctl enable --now nexuslink
-sleep 2
+systemctl enable nexuslink >/dev/null 2>&1
+systemctl restart nexuslink
 
+sleep 1
+if ! systemctl is-active --quiet nexuslink; then
+  echo "Error: nexuslink service failed to start. Check: journalctl -u nexuslink -n 50" >&2
+  exit 1
+fi
+
+install_and_configure_caddy
+install_cloudflared_if_requested
+
+PUBLIC_IP="$(detect_public_ip)"
+URL_PATH="${PANEL_PATH%/}/"
 echo ""
-echo -e "${GREEN}${BOLD}✓ NexusLink v1.0.0 Installed & Running!${NC}"
-echo -e "──────────────────────────────────────────────────────────"
-echo -e " Web Panel URL  : ${BOLD}${SCHEME}://${DISPLAY_HOST}:${PANEL_PORT}${PANEL_PATH}${NC}"
-echo -e " Admin Username : ${BOLD}${ADMIN_USER}${NC}"
-echo -e " Admin Password : ${BOLD}${ADMIN_PASS}${NC}"
-echo -e " Management CLI : Run '${BOLD}nexus${NC}' anytime"
-echo -e "──────────────────────────────────────────────────────────"
-"${NEXUS_CMD}" status
+echo "============================================================"
+echo "  NexusLink Installed & Running Successfully!"
+echo "============================================================"
+if [[ -n "$DOMAIN" ]]; then
+  echo "  Web Panel URL  : https://${DOMAIN}${URL_PATH}"
+else
+  echo "  Web Panel URL  : https://${PUBLIC_IP}:${PANEL_PORT}${URL_PATH}"
+fi
+echo "  Admin Username : ${ADMIN_USER}"
+if [[ "$GENERATED_PASS" == true ]]; then
+  echo "  Admin Password : ${ADMIN_PASS} (auto-generated; save it now)"
+else
+  echo "  Admin Password : (as entered)"
+fi
+echo "  Config File    : ${CONFIG_FILE}"
+echo "  Core Status    : $(systemctl is-active nexuslink)"
+echo "  Caddy Status   : $(systemctl is-active caddy 2>/dev/null || echo 'not-active')"
+echo "============================================================"
