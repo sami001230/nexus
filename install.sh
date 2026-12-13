@@ -184,12 +184,11 @@ install_or_update_binary() {
   fi
   rm -f "$tmp_bin"
 
-  # Fallback 1: Local prebuilt binary next to install.sh
+  # Fallback 1: Local prebuilt binary next to install.sh (use install -m 755 to unlink running binary safely)
   local script_dir
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  if [[ -f "${script_dir}/${asset_name}" ]]; then
-    cp -f "${script_dir}/${asset_name}" "$BIN_DST"
-    chmod 755 "$BIN_DST"
+  if [[ -f "${script_dir}/${asset_name}" ]] && head -c 4 "${script_dir}/${asset_name}" | grep -q $'\x7fELF'; then
+    install -m 755 "${script_dir}/${asset_name}" "$BIN_DST"
     log_ok "Installed local ${asset_name}."
     return 0
   fi
