@@ -205,27 +205,8 @@ install_or_update_binary() {
     return 0
   fi
 
-  # Fallback 2: Auto-clone latest main from GitHub and build from source (requires Go)
-  log_warn "Prebuilt release asset not found; building latest main from GitHub source..."
-  if ! command -v go >/dev/null 2>&1; then
-    log_info "Installing Go toolchain automatically..."
-    local go_tar="go1.24.2.linux-${arch}.tar.gz"
-    curl -fSL --max-time 90 "https://go.dev/dl/${go_tar}" -o "/tmp/${go_tar}"
-    rm -rf /usr/local/go
-    tar -C /usr/local -xzf "/tmp/${go_tar}"
-    rm -f "/tmp/${go_tar}"
-    export PATH="/usr/local/go/bin:${PATH}"
-  fi
-
-  local build_dir="/tmp/nexuslink-src.$$"
-  rm -rf "$build_dir"
-  git clone --depth 1 "https://github.com/${GITHUB_REPO}.git" "$build_dir"
-  pushd "${build_dir}/go-core" >/dev/null
-  CGO_ENABLED=0 go build -mod=vendor -ldflags="-s -w" -o "$BIN_DST" ./cmd/server
-  popd >/dev/null
-  rm -rf "$build_dir"
-  chmod 755 "$BIN_DST"
-  log_ok "Built and installed latest nexuslink-server from GitHub main."
+  echo "Error: Could not download official ${asset_name} release from github.com/${GITHUB_REPO}." >&2
+  exit 1
 }
 
 # 4. Fully automated Caddy installation & reverse-proxy/decoy configuration
