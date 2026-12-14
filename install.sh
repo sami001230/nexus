@@ -322,11 +322,12 @@ import json, sys
 cfg_path, port = sys.argv[1], sys.argv[2]
 with open(cfg_path, "r", encoding="utf-8") as f:
     data = json.load(f)
-panel = data.get("panel")
-if isinstance(panel, dict):
-    panel["listen"] = f"127.0.0.1:{port}"
-    panel["listen_addr"] = f"127.0.0.1:{port}"
-    panel["bind_address"] = "127.0.0.1"
+for key in ("api", "panel"):
+    sec = data.get(key)
+    if isinstance(sec, dict):
+        sec["listen"] = f"127.0.0.1:{port}"
+        sec["listen_addr"] = f"127.0.0.1:{port}"
+        sec["bind_address"] = "127.0.0.1"
 with open(cfg_path, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2)
 PYEOF
@@ -411,11 +412,17 @@ EOF
   caddy_bin="$(command -v caddy)"
 
   if [[ -n "$DOMAIN" ]]; then
-    # Use `handle` (NOT `handle_path`) so PANEL_PATH is preserved for the backend panel router
+    # Use `handle` (NOT `handle_path`) so PANEL_PATH, /api/*, and /sub/* are preserved
     cat > /etc/caddy/Caddyfile <<EOF
 ${DOMAIN} {
     encode zstd gzip
     handle ${PANEL_PATH}* {
+        reverse_proxy 127.0.0.1:${PANEL_PORT}
+    }
+    handle /api/* {
+        reverse_proxy 127.0.0.1:${PANEL_PORT}
+    }
+    handle /sub/* {
         reverse_proxy 127.0.0.1:${PANEL_PORT}
     }
     handle {
