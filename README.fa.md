@@ -66,9 +66,9 @@ curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh | 
 
 ---
 
-## دانلود فایل‌های اجرایی (`v1.0.5`)
+## دانلود فایل‌های اجرایی (`v1.0.6`)
 
-تمام فایل‌ها دارای هش در [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) و لینک مستقیم بررسی در **VirusTotal** داخل [صفحه ریلیز](https://github.com/sami001230/nexus/releases/latest) هستند.
+تمام فایل‌ها دارای هش تاییدیه در [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) و مانیفست آپدیت مستقل هسته [`core-manifest.json`](https://github.com/sami001230/nexus/releases/latest/download/core-manifest.json) در [صفحه ریلیز](https://github.com/sami001230/nexus/releases/latest) هستند. همچنین امکان اجرا با **Docker Compose** (`docker compose up -d`) و تست پینگ قابل بازتولید در [`benchmarks/run_benchmark.sh`](./benchmarks/run_benchmark.sh) فراهم شده است.
 
 ### لینوکس (سرور + دسکتاپ گرافیکی + کلاینت CLI)
 | نقش | معماری | فایل دانلود |
@@ -101,6 +101,7 @@ curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh | 
 | **اندروید** *(ARM ۳۲ بیتی)* | `armeabi-v7a` | [`nexuslink-android-armeabi-v7a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-armeabi-v7a.apk) |
 | **اندروید** *(کروم‌بوک / x86_64)* | `x86_64` | [`nexuslink-android-x86_64.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-x86_64.apk) |
 | **اندروید** *(همه دستگاه‌ها)* | `Universal` | [`nexuslink-android-universal.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-universal.apk) |
+| **مانیفست آپدیت هسته (OTA)** | `همه` | [`core-manifest.json`](https://github.com/sami001230/nexus/releases/latest/download/core-manifest.json) |
 | **هش‌های تاییدیه** | `همه` | [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) |
 
 ---
@@ -123,21 +124,22 @@ xychart-beta
 
 <div dir="rtl">
 
-*ترتیب ستون‌ها از چپ به راست: VPN عمومی استاندارد (94 / 118 / 22 ms) · پروکسی خودمیزبان عادی (61 / 79 / 11 ms) · **NexusLink v1.0.5** (42 / 49 / 2 ms).*
+*ترتیب ستون‌ها از چپ به راست: VPN عمومی استاندارد (94 / 118 / 22 ms) · پروکسی خودمیزبان عادی (61 / 79 / 11 ms) · **NexusLink v1.0.6** (42 / 49 / 2 ms).*
 
 ---
 
 ## ماتریس امکانات
 
-| قابلیت | NexusLink `v1.0.5` | پنل‌های تک‌پروتکل رایج | اپلیکیشن‌های تجاری |
+| قابلیت | NexusLink `v1.0.6` | پنل‌های تک‌پروتکل رایج | اپلیکیشن‌های تجاری |
 | :--- | :---: | :---: | :---: |
 | **مالکیت کامل سرور بدون تله‌متری** | :white_check_mark: | :white_check_mark: | :x: |
-| **نصب تک‌دستوری + بررسی اجباری `SHA-256`** | :white_check_mark: | :warning: ناقص | — |
-| **HTTPS خودکار Caddy + بستن پورت مستقیم پنل** | :white_check_mark: | :x: دستی | — |
-| **ابزار مدیریتی `nexus` در ترمینال** | :white_check_mark: | :white_check_mark: | — |
+| **نصب تک‌دستوری + Docker Compose + بررسی `SHA-256`** | :white_check_mark: | :warning: ناقص | — |
+| **HTTPS خودکار Caddy + قفل پنل روی `127.0.0.1`** | :white_check_mark: | :x: دستی | — |
+| **شبکه P2P Mesh + MagicDNS (`.nexus.ts.net`) + Tailscale LocalAPI** | :white_check_mark: | :x: | :warning: پولی |
+| **آپدیت مستقل فقط هسته (Core-Only OTA)** | :white_check_mark: | :x: | :x: |
 | **پشتیبانی کامل SSH و Cloudflare Zero Trust** | :white_check_mark: | :x: | :x: |
 | **موتور DNS کم‌جیتر مخصوص گیمینگ (EWMA)** | :white_check_mark: | :x: | :warning: پایه |
-| **کلاینت اختصاصی ویندوز و اندروید** | :white_check_mark: | :x: | :white_check_mark: |
+| **کلاینت ویندوز، لینوکس GUI و اندروید (ویجت + کنترل سنتر)** | :white_check_mark: | :x: | :white_check_mark: |
 
 ---
 

@@ -1,0 +1,30 @@
+services:
+  nexuslink:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXUS_VERSION: latest
+    container_name: nexuslink-server
+    restart: unless-stopped
+    ports:
+      - "8443:8443/tcp"
+      - "443:443/tcp"
+      - "443:443/udp"
+    environment:
+      PANEL_PORT: "8443"
+      PANEL_PATH: "/nx-panel"
+      ADMIN_USER: "admin"
+      # Set a strong password before starting (leave blank to auto-generate on first boot)
+      ADMIN_PASS: ""
+    volumes:
+      - nexuslink_data:/etc/nexuslink
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+
+volumes:
+  nexuslink_data:

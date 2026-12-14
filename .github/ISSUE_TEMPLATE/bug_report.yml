@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a bug in NexusLink Server, Web Panel, Windows, Linux, or Android client.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Linux Server (install.sh)
+        - Linux Server (Docker)
+        - Linux Desktop Client
+        - Windows x64 Client
+        - Android Client
+        - Web Control Panel
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: NexusLink Version
+      placeholder: "e.g. v1.0.6"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the issue and steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs (redact tokens/passwords)
+      render: shell

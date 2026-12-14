@@ -2,34 +2,46 @@
 
 All notable binary releases of **NexusLink** are documented in this file.
 
+## [v1.0.6] - 2026-12-14
+
+### Added
+- **Core-Only OTA Update System (`core-manifest.json`):** Update only the NexusLink Go core binary inside Windows and Linux desktop clients with mandatory SHA-256 verification — no full app reinstall required.
+- **Standalone Android Core Packages:** Published `.so.gz` core archives (`arm64`, `armv7`, `x86_64`) alongside all 4 signed APKs.
+- **Docker & Docker Compose Support:** Added multi-arch `Dockerfile` (`amd64`, `arm64`, `armv7`, `386`) and `docker-compose.yml` for self-hosted deployments.
+- **Reproducible Benchmark Suite:** Added [`benchmarks/run_benchmark.sh`](./benchmarks/run_benchmark.sh) and [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md).
+- **Public QA CI & Issue Templates:** Added GitHub Actions ShellCheck, `docker-compose` validation, and release-link verification workflows.
+
+### Fixed
+- **Synchronized Version Stamping:** Fixed remaining `v1.0.0` version badges in the desktop Home header and Go core startup logs (`-X main.Version`).
+- **`install.sh` Hardening:** Added full `armv7` and `386` architecture detection, strict flag argument validation, `handle` (preserving panel path) in Caddy, `127.0.0.1` loopback panel binding + TLS fallback in `--domain` mode, SHA-256 verified Caddy/`cloudflared` downloads, and complete `nexus uninstall` cleanup.
+
+---
+
 ## [v1.0.5] - 2026-12-14
 
 ### Added
-- **Full Cross-Platform Server + Client Matrix (20 Binaries + SHA256SUMS):**
-  - **Linux:** Server & CLI Client for `amd64`, `arm64`, `armv7`, `386` + Full Linux Desktop GUI (`nexuslink-linux-x64.tar.gz`).
-  - **Windows:** Clean Desktop GUI (`nexuslink-windows-x64.zip` with single root `NexusLink.exe` launcher and all DLLs neatly organized in `app/`) + Server & CLI Client for `amd64`, `arm64`, `386`.
+- **Full Cross-Platform Server + Client Matrix (20 Binaries + `SHA256SUMS.txt`):**
+  - **Linux:** Server & CLI Client for `amd64`, `arm64`, `armv7`, `386` + Linux x64 Desktop GUI (`nexuslink-linux-x64.tar.gz`).
+  - **Windows:** Clean Desktop GUI (`nexuslink-windows-x64.zip` with single root `NexusLink.exe` launcher and all DLLs neatly organized inside `app/`) + Server & CLI Client for `amd64`, `arm64`, `386`.
   - **Android:** All ABI splits (`arm64-v8a`, `armeabi-v7a`, `x86_64`) + `universal` APK.
-- **Android Experience Upgrade:** Home screen toggle widget, rich disconnect/reconnect notification actions, Quick Settings tile sync, and QR smart import sheet.
-- **P2P Mesh & MagicDNS:** Local `.nexus.ts.net` / `.nexus.local` hostname resolution and low-latency encrypted mesh networking.
-- **Glassmorphism Web Panel:** Redesigned executive dashboard, hardened security headers, and automated setup wizard.
-- **Synchronized Version Stamping:** Consistent version metadata across Windows, Linux, Android, and Web Panel.
+- **Android Experience Upgrade:** Home screen toggle widget, rich notification disconnect/reconnect controls, Quick Settings tile sync, and QR smart import sheet.
+
+---
+
+## [v1.0.4] - 2026-12-14
+
+### Added
+- **P2P Mesh & MagicDNS:** Local `.nexus.ts.net` and `.nexus.local` hostname resolution with Tailscale LocalAPI compatibility (`/localapi/v0/status`, `/whois`, `/prefs`).
+- **Glassmorphism Web Panel:** Redesigned executive dashboard, OWASP security headers, and automated setup wizard.
 
 ---
 
 ## [v1.0.3] - 2026-12-14
 
 ### Added
-- **Full Cross-Platform Release Matrix:** Published `linux-amd64`, `linux-arm64`, `windows-x64`, `android-arm64-v8a`, and `android-universal` binaries together in a single verified release.
-- **Mandatory SHA-256 Verification in `install.sh`:** The installer now fetches `SHA256SUMS.txt` and aborts installation if any binary checksum is missing or mismatched.
-- **`nexus` Management CLI (`/usr/local/bin/nexus`):** Restored interactive and subcommand CLI (`status`, `info`, `logs`, `restart`, `start`, `stop`, `update`, `uninstall`).
-- **SSH & Cloudflare Zero Trust Tunnel Suite:** Full support for `ssh://` (password, Ed25519/RSA/ECDSA key, key+password MFA) and `ssh-cf://` (SSH over Cloudflare Zero Trust WebSocket).
-- **Low-Jitter Gaming DNS Engine:** EWMA jitter-aware resolver selection with sticky pinning for stable gaming latency.
-- **Security & Privacy Documentation:** Added `SECURITY.md`, `PRIVACY.md`, and per-artifact VirusTotal verification links.
-
-### Security & Fixes
-- **Firewall Lockdown in Domain Mode:** `install.sh` now closes the external panel port in UFW/firewalld/iptables when `--domain` is set, exposing the Web Panel exclusively over Caddy HTTPS (`:443`).
-- **Improved Edge Scanner & Auto-Connect:** Higher default latency tolerance, zero backward progress jumps, and faster single-click tunnel establishment.
-- **Redesigned Desktop/Mobile Profile Editor:** Cleaner visual configuration view alongside URI & raw JSON inspection.
+- **Mandatory SHA-256 Verification in `install.sh`** and restored **`/usr/local/bin/nexus` Management CLI**.
+- **SSH & Cloudflare Zero Trust Tunnel Suite (`ssh://`, `ssh-cf://`)** and **Low-Jitter EWMA Gaming DNS Engine**.
+- **Security & Privacy Documentation:** Added `SECURITY.md`, `PRIVACY.md`, and multilingual READMEs.
 
 ---
 

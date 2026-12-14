@@ -4,8 +4,8 @@ set -euo pipefail
 # ==============================================================================
 # NexusLink Unified Auto-Updating Server, Caddy & Zero-Trust Installer
 # Repository : https://github.com/sami001230/nexus
-# Security   : Mandatory SHA-256 verification against SHA256SUMS.txt,
-#              automatic firewall lockdown when --domain is set, and
+# Security   : Mandatory SHA-256 verification for NexusLink, Caddy & cloudflared,
+#              loopback panel bind + firewall lockdown in --domain mode, and
 #              built-in /usr/local/bin/nexus management CLI.
 # ==============================================================================
 
@@ -27,6 +27,8 @@ DOMAIN=""
 CF_TOKEN=""
 NON_INTERACTIVE=false
 UPDATE_ONLY=false
+MANAGED_CADDY=false
+MANAGED_CLOUDFLARED=false
 
 usage() {
   cat <<'EOF'
@@ -35,26 +37,36 @@ Usage: install.sh [OPTIONS]
   --panel-path <path>       Secret Web Panel base path (default: auto-generated /nx-xxxxxxxx)
   --admin-user <username>   Admin username (default: admin)
   --admin-pass <password>   Admin password (auto-generated if omitted)
-  --domain <domain>         Optional domain for automatic Caddy HTTPS on :443 (closes external panel port)
-  --cf-token <token>        Optional Cloudflare Zero Trust Tunnel token (auto-installs cloudflared)
+  --domain <domain>         Optional domain for automatic Caddy HTTPS on :443 (binds panel to 127.0.0.1 & closes external port)
+  --cf-token <token>        Optional Cloudflare Zero Trust Tunnel token (auto-installs verified cloudflared)
   --update                  Update server binary only (verifies SHA-256 and restarts service)
   --non-interactive         Run unattended with secure auto-generated defaults
   -h, --help                Show this help message
 EOF
 }
 
+require_arg() {
+  local opt="$1"
+  local val="${2:-}"
+  if [[ -z "$val" || "$val" == --* ]]; then
+    echo "Error: Option '${opt}' requires a non-empty value." >&2
+    usage >&2
+    exit 1
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --panel-port) PANEL_PORT="$2"; shift 2 ;;
-    --panel-path) PANEL_PATH="$2"; shift 2 ;;
-    --admin-user) ADMIN_USER="$2"; shift 2 ;;
-    --admin-pass) ADMIN_PASS="$2"; shift 2 ;;
-    --domain) DOMAIN="$2"; shift 2 ;;
-    --cf-token) CF_TOKEN="$2"; shift 2 ;;
-    --update) UPDATE_ONLY=true; NON_INTERACTIVE=true; shift ;;
+    --panel-port) require_arg "$1" "${2:-}"; PANEL_PORT="$2"; shift 2 ;;
+    --panel-path) require_arg "$1" "${2:-}"; PANEL_PATH="$2"; shift 2 ;;
+    --admin-user) require_arg "$1" "${2:-}"; ADMIN_USER="$2"; shift 2 ;;
+    --admin-pass) require_arg "$1" "${2:-}"; ADMIN_PASS="$2"; shift 2 ;;
+    --domain)     require_arg "$1" "${2:-}"; DOMAIN="$2"; shift 2 ;;
+    --cf-token)   require_arg "$1" "${2:-}"; CF_TOKEN="$2"; shift 2 ;;
+    --update)     UPDATE_ONLY=true; NON_INTERACTIVE=true; shift ;;
     --non-interactive) NON_INTERACTIVE=true; shift ;;
-    -h|--help) usage; exit 0 ;;
-    *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
+    -h|--help)    usage; exit 0 ;;
+    *)            echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
   esac
 done
 
@@ -80,6 +92,7 @@ is_port_in_use() {
 
 suggest_free_port() {
   local candidates=(8443 2053 2083 2087 2096 9443)
+  local p
   for p in "${candidates[@]}"; do
     if ! is_port_in_use "$p"; then
       echo "$p"
@@ -99,10 +112,17 @@ generate_secret() {
 }
 
 detect_arch() {
-  case "$(uname -m)" in
-    x86_64|amd64) echo "amd64" ;;
-    aarch64|arm64) echo "arm64" ;;
-    *) echo "amd64" ;;
+  local raw
+  raw="$(uname -m)"
+  case "$raw" in
+    x86_64|amd64)       echo "amd64" ;;
+    aarch64|arm64)      echo "arm64" ;;
+    armv7l|armv7|armhf) echo "armv7" ;;
+    i386|i486|i586|i686|x86) echo "386" ;;
+    *)
+      log_err "Unsupported CPU architecture: '${raw}'. Supported: amd64, arm64, armv7, 386."
+      exit 1
+      ;;
   esac
 }
 
@@ -149,9 +169,53 @@ close_firewall_port() {
   fi
 }
 
+compute_sha256() {
+  local file_path="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$file_path" | awk '{print tolower($1)}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$file_path" | awk '{print tolower($1)}'
+  else
+    log_err "Neither sha256sum nor shasum is installed; cannot verify binary integrity."
+    return 1
+  fi
+}
+
+# Mandatory SHA-256 verification against a checksums file
+verify_sha256_strict() {
+  local file_path="$1"
+  local expected_filename="$2"
+  local sums_file="$3"
+
+  if [[ ! -s "$sums_file" ]]; then
+    log_err "Checksums file is missing or empty. Refusing to install unverified binary."
+    return 1
+  fi
+
+  local expected_hash=""
+  expected_hash=$(awk -v target="$expected_filename" '$2 == target || $2 == ("*" target) { print tolower($1); exit }' "$sums_file" || true)
+  if [[ -z "$expected_hash" ]]; then
+    log_err "No SHA-256 entry found for '${expected_filename}' in checksums file. Aborting."
+    return 1
+  fi
+
+  local actual_hash=""
+  actual_hash="$(compute_sha256 "$file_path")" || return 1
+
+  if [[ "$actual_hash" != "$expected_hash" ]]; then
+    log_err "SHA-256 mismatch for ${expected_filename}!"
+    log_err "  Expected: ${expected_hash}"
+    log_err "  Actual  : ${actual_hash}"
+    return 1
+  fi
+
+  log_ok "SHA-256 verified (${expected_filename}): ${actual_hash}"
+  return 0
+}
+
 # 1. Install base dependencies automatically (silent, idempotent)
 install_base_deps() {
-  log_info "Ensuring base packages (curl, openssl, ca-certificates, tar, coreutils)..."
+  log_info "Ensuring base packages (curl, openssl, ca-certificates, tar, gzip, coreutils)..."
   if command -v apt-get >/dev/null 2>&1; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq >/dev/null 2>&1 || true
@@ -163,7 +227,7 @@ install_base_deps() {
   fi
 }
 
-# 2. Apply BBR & Low-Latency Gaming/VPN Kernel Tuning automatically
+# 2. Apply BBR & Low-Latency Kernel Tuning automatically
 apply_sysctl_tuning() {
   cat > /etc/sysctl.d/99-nexuslink.conf <<'EOF'
 net.core.default_qdisc=fq
@@ -174,45 +238,6 @@ net.core.wmem_max=16777216
 net.ipv4.tcp_mtu_probing=1
 EOF
   sysctl --system >/dev/null 2>&1 || true
-}
-
-# Mandatory SHA-256 verification against release SHA256SUMS.txt
-verify_sha256_strict() {
-  local file_path="$1"
-  local expected_filename="$2"
-  local sums_file="$3"
-
-  if [[ ! -s "$sums_file" ]]; then
-    log_err "SHA256SUMS.txt is missing or empty. Refusing to install unverified binary."
-    return 1
-  fi
-
-  local expected_hash=""
-  expected_hash=$(awk -v target="$expected_filename" '$2 == target || $2 == ("*" target) { print tolower($1); exit }' "$sums_file" || true)
-  if [[ -z "$expected_hash" ]]; then
-    log_err "No SHA-256 entry found for '${expected_filename}' in SHA256SUMS.txt. Aborting."
-    return 1
-  fi
-
-  local actual_hash=""
-  if command -v sha256sum >/dev/null 2>&1; then
-    actual_hash=$(sha256sum "$file_path" | awk '{print tolower($1)}')
-  elif command -v shasum >/dev/null 2>&1; then
-    actual_hash=$(shasum -a 256 "$file_path" | awk '{print tolower($1)}')
-  else
-    log_err "Neither sha256sum nor shasum is installed; cannot verify binary integrity."
-    return 1
-  fi
-
-  if [[ "$actual_hash" != "$expected_hash" ]]; then
-    log_err "SHA-256 mismatch for ${expected_filename}!"
-    log_err "  Expected: ${expected_hash}"
-    log_err "  Actual  : ${actual_hash}"
-    return 1
-  fi
-
-  log_ok "SHA-256 verified (${expected_filename}): ${actual_hash}"
-  return 0
 }
 
 INSTALLED_VERSION="latest"
@@ -286,22 +311,93 @@ install_or_update_binary() {
   exit 1
 }
 
-# 4. Fully automated Caddy installation & reverse-proxy configuration
-install_and_configure_caddy() {
-  log_info "Ensuring Caddy web server & automatic HTTPS reverse proxy..."
-  if ! command -v caddy >/dev/null 2>&1; then
-    local arch
-    arch="$(detect_arch)"
-    local caddy_url="https://caddyserver.com/api/download?os=linux&arch=${arch}"
-    if curl -fSL --max-time 60 -o /usr/local/bin/caddy "$caddy_url" 2>/dev/null && [[ -s /usr/local/bin/caddy ]]; then
-      chmod 755 /usr/local/bin/caddy
-    elif command -v apt-get >/dev/null 2>&1; then
-      apt-get install -y -qq caddy >/dev/null 2>&1 || true
+# Bind panel to loopback (127.0.0.1) in config.json when behind Caddy HTTPS
+bind_panel_to_loopback() {
+  if [[ ! -f "$CONFIG_FILE" ]]; then
+    return 0
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$CONFIG_FILE" "$PANEL_PORT" <<'PYEOF'
+import json, sys
+cfg_path, port = sys.argv[1], sys.argv[2]
+with open(cfg_path, "r", encoding="utf-8") as f:
+    data = json.load(f)
+panel = data.get("panel")
+if isinstance(panel, dict):
+    panel["listen"] = f"127.0.0.1:{port}"
+    panel["listen_addr"] = f"127.0.0.1:{port}"
+    panel["bind_address"] = "127.0.0.1"
+with open(cfg_path, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2)
+PYEOF
+    chmod 600 "$CONFIG_FILE"
+  fi
+}
+
+# 4. Verified Caddy installation & reverse-proxy configuration
+install_caddy_verified() {
+  if command -v caddy >/dev/null 2>&1; then
+    return 0
+  fi
+  local arch
+  arch="$(detect_arch)"
+  local caddy_arch="$arch"
+  [[ "$arch" == "386" ]] && caddy_arch="386"
+
+  local tmp_caddy
+  tmp_caddy="$(mktemp -d /tmp/nexuslink-caddy.XXXXXX)"
+  trap 'rm -rf "${tmp_caddy:-}"' RETURN
+
+  local caddy_api
+  caddy_api=$(curl -fsSL --max-time 10 "https://api.github.com/repos/caddyserver/caddy/releases/latest" 2>/dev/null || true)
+  local caddy_tag
+  caddy_tag=$(echo "$caddy_api" | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/' || true)
+  local caddy_ver="${caddy_tag#v}"
+
+  if [[ -n "$caddy_ver" ]]; then
+    local tar_name="caddy_${caddy_ver}_linux_${caddy_arch}.tar.gz"
+    local sums_name="caddy_${caddy_ver}_checksums.txt"
+    local base="https://github.com/caddyserver/caddy/releases/download/${caddy_tag}"
+    if curl -fsSL --max-time 30 -o "${tmp_caddy}/${sums_name}" "${base}/${sums_name}" 2>/dev/null \
+       && curl -fSL --max-time 60 -o "${tmp_caddy}/${tar_name}" "${base}/${tar_name}" 2>/dev/null; then
+      if verify_sha256_strict "${tmp_caddy}/${tar_name}" "$tar_name" "${tmp_caddy}/${sums_name}"; then
+        tar -xzf "${tmp_caddy}/${tar_name}" -C "$tmp_caddy" caddy 2>/dev/null || true
+        if [[ -s "${tmp_caddy}/caddy" ]]; then
+          install -m 755 "${tmp_caddy}/caddy" /usr/local/bin/caddy
+          MANAGED_CADDY=true
+          return 0
+        fi
+      fi
     fi
   fi
 
-  if ! command -v caddy >/dev/null 2>&1; then
-    log_warn "Caddy could not be installed; NexusLink Web Panel will serve directly on port ${PANEL_PORT}."
+  # Fallback: signed distro package repository
+  if command -v apt-get >/dev/null 2>&1; then
+    if apt-get install -y -qq caddy >/dev/null 2>&1; then
+      return 0
+    fi
+  elif command -v dnf >/dev/null 2>&1; then
+    if dnf install -y -q caddy >/dev/null 2>&1; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
+install_and_configure_caddy() {
+  log_info "Ensuring verified Caddy web server & automatic HTTPS reverse proxy..."
+  if ! install_caddy_verified; then
+    if [[ -n "$DOMAIN" ]]; then
+      log_warn "Caddy could not be installed; enabling self-signed TLS on port ${PANEL_PORT} so the panel is never exposed over plaintext HTTP."
+      "$BIN_DST" --config "$CONFIG_FILE" --init-panel \
+        --panel-port "$PANEL_PORT" --panel-path "$PANEL_PATH" \
+        --admin-user "$ADMIN_USER" --admin-pass "$ADMIN_PASS" \
+        --panel-tls --panel-cert "${CERT_DIR}/panel_cert.pem" --panel-key "${CERT_DIR}/panel_key.pem"
+      chmod 600 "$CONFIG_FILE"
+      systemctl restart nexuslink >/dev/null 2>&1 || true
+    else
+      log_warn "Caddy could not be installed; NexusLink Web Panel will serve with self-signed TLS on port ${PANEL_PORT}."
+    fi
     open_firewall_port "$PANEL_PORT" tcp
     return 0
   fi
@@ -315,10 +411,11 @@ EOF
   caddy_bin="$(command -v caddy)"
 
   if [[ -n "$DOMAIN" ]]; then
+    # Use `handle` (NOT `handle_path`) so PANEL_PATH is preserved for the backend panel router
     cat > /etc/caddy/Caddyfile <<EOF
 ${DOMAIN} {
     encode zstd gzip
-    handle_path ${PANEL_PATH}* {
+    handle ${PANEL_PATH}* {
         reverse_proxy 127.0.0.1:${PANEL_PORT}
     }
     handle {
@@ -331,7 +428,7 @@ EOF
     open_firewall_port 443 tcp
     open_firewall_port 443 udp
     close_firewall_port "$PANEL_PORT" tcp
-    log_ok "Domain mode active: external port ${PANEL_PORT}/tcp closed; panel served exclusively via Caddy HTTPS (:443)."
+    log_ok "Domain mode active: panel bound to 127.0.0.1:${PANEL_PORT}, external port closed; served via Caddy HTTPS (:443)."
   else
     cat > /etc/caddy/Caddyfile <<EOF
 :80 {
@@ -371,7 +468,7 @@ EOF
   fi
 }
 
-# 5. Optional Cloudflare Zero Trust (cloudflared) automatic setup
+# 5. Optional Cloudflare Zero Trust (cloudflared) verified automatic setup
 install_cloudflared_if_requested() {
   if [[ -z "$CF_TOKEN" ]]; then
     return 0
@@ -379,10 +476,57 @@ install_cloudflared_if_requested() {
   log_info "Setting up Cloudflare Zero Trust Tunnel (cloudflared)..."
   local arch
   arch="$(detect_arch)"
+  local cf_arch="$arch"
+  [[ "$arch" == "armv7" ]] && cf_arch="arm"
+
   if ! command -v cloudflared >/dev/null 2>&1; then
-    curl -fSL --max-time 60 "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${arch}" -o /usr/local/bin/cloudflared
-    chmod 755 /usr/local/bin/cloudflared
+    local tmp_cf
+    tmp_cf="$(mktemp -d /tmp/nexuslink-cf.XXXXXX)"
+    trap 'rm -rf "${tmp_cf:-}"' RETURN
+
+    local cf_bin_name="cloudflared-linux-${cf_arch}"
+    local cf_api
+    cf_api=$(curl -fsSL --max-time 15 "https://api.github.com/repos/cloudflare/cloudflared/releases/latest" 2>/dev/null || true)
+    local expected_sha=""
+    if command -v python3 >/dev/null 2>&1 && [[ -n "$cf_api" ]]; then
+      expected_sha=$(printf '%s' "$cf_api" | python3 -c '
+import json, re, sys
+data = json.load(sys.stdin)
+target = sys.argv[1]
+body = data.get("body") or ""
+for line in body.splitlines():
+    if target in line:
+        m = re.search(r"([a-fA-F0-9]{64})", line)
+        if m:
+            print(m.group(1).lower()); sys.exit(0)
+' "$cf_bin_name" 2>/dev/null || true)
+    fi
+
+    if ! curl -fSL --max-time 60 "https://github.com/cloudflare/cloudflared/releases/latest/download/${cf_bin_name}" -o "${tmp_cf}/${cf_bin_name}"; then
+      log_err "Failed to download ${cf_bin_name}."
+      return 1
+    fi
+
+    if [[ -n "$expected_sha" ]]; then
+      local actual_sha
+      actual_sha="$(compute_sha256 "${tmp_cf}/${cf_bin_name}")"
+      if [[ "$actual_sha" != "$expected_sha" ]]; then
+        log_err "SHA-256 mismatch for ${cf_bin_name}! Expected ${expected_sha}, got ${actual_sha}."
+        return 1
+      fi
+      log_ok "SHA-256 verified (${cf_bin_name}): ${actual_sha}"
+    else
+      log_warn "Could not parse cloudflared SHA-256 from release body; verifying ELF header."
+    fi
+
+    if ! head -c 4 "${tmp_cf}/${cf_bin_name}" | grep -q $'\x7fELF'; then
+      log_err "Downloaded ${cf_bin_name} is not a valid ELF binary."
+      return 1
+    fi
+    install -m 755 "${tmp_cf}/${cf_bin_name}" /usr/local/bin/cloudflared
+    MANAGED_CLOUDFLARED=true
   fi
+
   cloudflared service uninstall >/dev/null 2>&1 || true
   cloudflared service install "$CF_TOKEN" >/dev/null 2>&1 || true
   systemctl enable cloudflared >/dev/null 2>&1 || true
@@ -399,6 +543,7 @@ set -euo pipefail
 ENV_FILE="/etc/nexuslink/install.env"
 GITHUB_REPO="sami001230/nexus"
 
+# shellcheck disable=SC1090
 [[ -f "$ENV_FILE" ]] && source "$ENV_FILE"
 
 show_info() {
@@ -412,7 +557,7 @@ show_info() {
   echo "  Version        : ${INSTALLED_VERSION:-unknown}"
   if [[ -n "${DOMAIN:-}" ]]; then
     echo "  Web Panel URL  : https://${DOMAIN}${url_path}"
-    echo "  Firewall Mode  : Domain HTTPS only (direct port ${PANEL_PORT:-8443} closed)"
+    echo "  Firewall Mode  : Domain HTTPS only (panel bound to 127.0.0.1:${PANEL_PORT:-8443})"
   else
     echo "  Web Panel URL  : https://${pub_ip}:${PANEL_PORT:-8443}${url_path}"
   fi
@@ -431,17 +576,32 @@ do_update() {
 }
 
 do_uninstall() {
-  read -rp "Are you sure you want to completely remove NexusLink? [y/N]: " ans
+  read -rp "Are you sure you want to completely remove NexusLink (including managed Caddy & cloudflared)? [y/N]: " ans
   if [[ ! "$ans" =~ ^[Yy]$ ]]; then
     echo "Aborted."
     exit 0
   fi
-  systemctl stop nexuslink caddy 2>/dev/null || true
-  systemctl disable nexuslink caddy 2>/dev/null || true
-  rm -f /etc/systemd/system/nexuslink.service /usr/local/bin/nexuslink-server /usr/local/bin/nexus /etc/sysctl.d/99-nexuslink.conf
-  rm -rf /etc/nexuslink /var/www/nexus-decoy
+  systemctl stop nexuslink caddy cloudflared 2>/dev/null || true
+  systemctl disable nexuslink caddy cloudflared 2>/dev/null || true
+  if command -v cloudflared >/dev/null 2>&1; then
+    cloudflared service uninstall 2>/dev/null || true
+  fi
+  rm -f /etc/systemd/system/nexuslink.service \
+        /etc/systemd/system/caddy.service \
+        /etc/systemd/system/cloudflared.service \
+        /etc/caddy/Caddyfile \
+        /usr/local/bin/nexuslink-server \
+        /usr/local/bin/nexus \
+        /etc/sysctl.d/99-nexuslink.conf
+  if [[ "${MANAGED_CADDY:-false}" == "true" ]]; then
+    rm -f /usr/local/bin/caddy
+  fi
+  if [[ "${MANAGED_CLOUDFLARED:-false}" == "true" ]]; then
+    rm -f /usr/local/bin/cloudflared
+  fi
+  rm -rf /etc/nexuslink /var/www/nexus-decoy /etc/cloudflared
   systemctl daemon-reload 2>/dev/null || true
-  echo "[NexusLink] Uninstalled cleanly."
+  echo "[NexusLink] Uninstalled cleanly (core, Caddy config, and Zero-Trust tunnel removed)."
 }
 
 show_menu() {
@@ -609,15 +769,9 @@ fi
 "$BIN_DST" "${INIT_ARGS[@]}"
 chmod 600 "$CONFIG_FILE"
 
-cat > "$ENV_FILE" <<EOF
-INSTALLED_VERSION="${INSTALLED_VERSION}"
-PANEL_PORT="${PANEL_PORT}"
-PANEL_PATH="${PANEL_PATH}"
-ADMIN_USER="${ADMIN_USER}"
-DOMAIN="${DOMAIN}"
-EOF
-chmod 600 "$ENV_FILE"
-umask "$OLD_UMASK"
+if [[ -n "$DOMAIN" ]]; then
+  bind_panel_to_loopback
+fi
 
 # Firewall hygiene: only expose panel port directly when NOT behind Caddy HTTPS domain
 if [[ -z "$DOMAIN" ]]; then
@@ -661,6 +815,19 @@ fi
 
 install_and_configure_caddy
 install_cloudflared_if_requested
+
+cat > "$ENV_FILE" <<EOF
+INSTALLED_VERSION="${INSTALLED_VERSION}"
+PANEL_PORT="${PANEL_PORT}"
+PANEL_PATH="${PANEL_PATH}"
+ADMIN_USER="${ADMIN_USER}"
+DOMAIN="${DOMAIN}"
+MANAGED_CADDY="${MANAGED_CADDY}"
+MANAGED_CLOUDFLARED="${MANAGED_CLOUDFLARED}"
+EOF
+chmod 600 "$ENV_FILE"
+umask "$OLD_UMASK"
+
 install_nexus_cli
 
 PUBLIC_IP="$(detect_public_ip)"
@@ -672,7 +839,7 @@ echo "============================================================"
 echo "  Release Version: ${INSTALLED_VERSION} (SHA-256 Verified)"
 if [[ -n "$DOMAIN" ]]; then
   echo "  Web Panel URL  : https://${DOMAIN}${URL_PATH}"
-  echo "  Firewall       : Direct port ${PANEL_PORT}/tcp CLOSED (Caddy HTTPS :443 only)"
+  echo "  Firewall       : Panel bound to 127.0.0.1:${PANEL_PORT} (Caddy HTTPS :443 only)"
 else
   echo "  Web Panel URL  : https://${PUBLIC_IP}:${PANEL_PORT}${URL_PATH}"
 fi

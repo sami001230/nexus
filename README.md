@@ -9,9 +9,9 @@
 One-command deployment with mandatory SHA-256 verification, automatic Caddy HTTPS, optional Cloudflare Zero Trust, SSH tunnels, and a jitter-stabilized gaming DNS engine.
 
 [![Latest Release](https://img.shields.io/github/v/release/sami001230/nexus?style=for-the-badge&color=10b981)](https://github.com/sami001230/nexus/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20Android-0ea5e9?style=for-the-badge)](https://github.com/sami001230/nexus/releases/latest)
-[![SHA-256 Verified](https://img.shields.io/badge/Integrity-SHA--256%20%2B%20VirusTotal-6366f1?style=for-the-badge)](./SECURITY.md)
-[![Discussions](https://img.shields.io/github/discussions/sami001230/nexus?style=for-the-badge&color=f59e0b)](https://github.com/sami001230/nexus/discussions)
+[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20Android%20%7C%20Docker-0ea5e9?style=for-the-badge)](https://github.com/sami001230/nexus/releases/latest)
+[![SHA-256 Verified](https://img.shields.io/badge/Integrity-SHA--256%20%2B%20Core%20OTA-6366f1?style=for-the-badge)](./SECURITY.md)
+[![QA CI](https://img.shields.io/github/actions/workflow/status/sami001230/nexus/ci.yml?style=for-the-badge&label=QA%20CI)](https://github.com/sami001230/nexus/actions/workflows/ci.yml)
 
 **English** · [فارسی](./README.fa.md) · [Русский](./README.ru.md) · [中文](./README.zh.md) · [العربية](./README.ar.md)
 
@@ -19,26 +19,45 @@ One-command deployment with mandatory SHA-256 verification, automatic Caddy HTTP
 
 ---
 
-## 60-Second Walkthrough
+## Live Client Screenshots & Web Control Panel
 
 <div align="center">
-  <img src="./assets/demo.gif" alt="NexusLink 60-Second Install, Web Panel, and One-Click Connect Demo" width="92%" />
+  <img src="./assets/client-home-real.jpg" alt="NexusLink Desktop Client — Home Dashboard (Live Capture)" width="34%" />
+  &nbsp;&nbsp;
+  <img src="./assets/client-settings-real.jpg" alt="NexusLink Desktop Client — Settings & Core OTA Control (Live Capture)" width="34%" />
 </div>
 
 <br />
 
 <div align="center">
-  <img src="./assets/panel-showcase.png" alt="NexusLink Web Control Panel & Cross-Platform Client UI" width="92%" />
+  <img src="./assets/panel-showcase.png" alt="NexusLink Web Control Panel & Cross-Platform Overview" width="90%" />
 </div>
 
 ---
 
-## Quick Server Install (Linux `amd64` & `arm64`)
+## What's New in `v1.0.6`
 
-Deploy the NexusLink core, Web Control Panel, kernel BBR tuning, Caddy HTTPS, and the `nexus` management CLI in one command:
+- **P2P Mesh & MagicDNS (`.nexus.ts.net`):** Encrypted direct peer-to-peer virtual LAN (`100.64.0.0/10`) with local `.nexus.ts.net` / `.nexus.local` DNS resolution and **Tailscale LocalAPI compatibility** (`/localapi/v0/status`, `/whois`, `/prefs`).
+- **Core-Only OTA Updates (`core-manifest.json`):** Update only the Go core binary directly inside Windows and Linux clients with mandatory `SHA-256` verification — no full app reinstall required.
+- **Android Experience Upgrade:** Home screen toggle widget, rich Disconnect/Reconnect notification actions, Quick Settings tile sync, and QR smart import.
+- **Clean Windows Packaging:** Single root `NexusLink.exe` launcher with all runtime DLLs neatly organized inside `app/`.
+- **Docker & Multi-Arch Linux Support:** Native `amd64`, `arm64`, `armv7`, and `386` builds plus multi-arch `Dockerfile` and `docker-compose.yml`.
+
+---
+
+## Quick Server Install (Linux `amd64`/`arm64`/`armv7`/`386` or Docker)
+
+Deploy the NexusLink core, Web Control Panel, kernel BBR tuning, verified Caddy HTTPS, and the `nexus` management CLI in one command:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh | sudo bash
+```
+
+Prefer containers? Run with **Docker Compose** (automatically fetches & SHA-256 verifies the official release binary):
+
+```bash
+git clone https://github.com/sami001230/nexus.git && cd nexus
+docker compose up -d
 ```
 
 > **Security & Verification:** `install.sh` automatically fetches `SHA256SUMS.txt` from the matching GitHub Release and aborts installation if any checksum fails. See [SECURITY.md](./SECURITY.md) and [PRIVACY.md](./PRIVACY.md) for full details.
@@ -56,9 +75,9 @@ Once installed, run **`nexus`** anytime from SSH to manage the server (`status`,
 
 ---
 
-## Download Client & Server Binaries (`v1.0.5`)
+## Download Client & Server Binaries (`v1.0.6`)
 
-Every release artifact ships with a matching entry in [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) and direct **VirusTotal** verification links on the [Release Page](https://github.com/sami001230/nexus/releases/latest).
+Every release artifact ships with a matching entry in [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) and [`core-manifest.json`](https://github.com/sami001230/nexus/releases/latest/download/core-manifest.json) on the [Release Page](https://github.com/sami001230/nexus/releases/latest).
 
 ### Linux (Server + Desktop GUI + CLI Client)
 | Role | Architecture | Artifact |
@@ -91,13 +110,20 @@ Every release artifact ships with a matching entry in [`SHA256SUMS.txt`](https:/
 | **Android** *(32-bit ARM)* | `armeabi-v7a` | [`nexuslink-android-armeabi-v7a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-armeabi-v7a.apk) |
 | **Android** *(Chromebook / x86_64)* | `x86_64` | [`nexuslink-android-x86_64.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-x86_64.apk) |
 | **Android** *(All Devices)* | `Universal` | [`nexuslink-android-universal.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-universal.apk) |
+| **Core OTA Manifest** | `All` | [`core-manifest.json`](https://github.com/sami001230/nexus/releases/latest/download/core-manifest.json) |
 | **Checksums** | `All` | [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) |
 
 ---
 
-## Measured Latency & Jitter Benchmark
+## Reproducible Latency & Jitter Benchmark
 
-Measured over a 30-minute continuous session (`100` ICMP/UDP probes/min to an EU Frankfurt VPS on a 200 Mbps residential fiber link, comparing baseline routing vs. NexusLink with BBR + EWMA Low-Jitter DNS):
+Reproduce these measurements on your own VPS using [`benchmarks/run_benchmark.sh`](./benchmarks/run_benchmark.sh) (full environment details in [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md)):
+
+```bash
+bash benchmarks/run_benchmark.sh 1.1.1.1 100
+```
+
+Reference 30-minute continuous session (`100` probes/min to an EU Frankfurt VPS on a 200 Mbps residential fiber link, comparing baseline routing vs. NexusLink with BBR + EWMA Low-Jitter DNS):
 
 ```mermaid
 xychart-beta
@@ -109,22 +135,23 @@ xychart-beta
     bar [42, 49, 2]
 ```
 
-*Series order (left to right per group): Standard Public VPN (94 / 118 / 22 ms) · Generic Self-Hosted Proxy (61 / 79 / 11 ms) · **NexusLink v1.0.5** (42 / 49 / 2 ms).*
+*Series order (left to right per group): Standard Public VPN (94 / 118 / 22 ms) · Generic Self-Hosted Proxy (61 / 79 / 11 ms) · **NexusLink v1.0.6** (42 / 49 / 2 ms).*
 
 ---
 
 ## Feature Matrix
 
-| Capability | NexusLink `v1.0.5` | Typical Single-Protocol Panel | Commercial VPN Apps |
+| Capability | NexusLink `v1.0.6` | Typical Single-Protocol Panel | Commercial VPN Apps |
 | :--- | :---: | :---: | :---: |
 | **Self-Hosted Ownership (Zero Telemetry)** | :white_check_mark: | :white_check_mark: | :x: |
-| **1-Command Install + SHA-256 Verification** | :white_check_mark: | :warning: Partial | N/A |
-| **Automatic Caddy HTTPS + Closed Panel Port** | :white_check_mark: | :x: Manual | N/A |
-| **Built-in `nexus` CLI Manager** | :white_check_mark: | :white_check_mark: | N/A |
-| **SSH (`ssh://`) + Key/Password + Cloudflare Zero Trust (`ssh-cf://`)** | :white_check_mark: | :x: | :x: |
+| **1-Command Install + Docker Compose + SHA-256** | :white_check_mark: | :warning: Partial | N/A |
+| **Automatic Caddy HTTPS + Loopback Panel Lockdown** | :white_check_mark: | :x: Manual | N/A |
+| **P2P Mesh + MagicDNS (`.nexus.ts.net`) + Tailscale LocalAPI** | :white_check_mark: | :x: | :warning: Paid |
+| **Core-Only OTA Updates (`core-manifest.json`)** | :white_check_mark: | :x: | :x: |
+| **SSH (`ssh://`) + Cloudflare Zero Trust (`ssh-cf://`)** | :white_check_mark: | :x: | :x: |
 | **EWMA Low-Jitter Gaming DNS Pinning** | :white_check_mark: | :x: | :warning: Basic |
-| **Native Windows x64 + Android Clients** | :white_check_mark: | :x: Third-party | :white_check_mark: |
-| **Linux `amd64` & `arm64` Server Binaries** | :white_check_mark: | :white_check_mark: | N/A |
+| **Native Windows, Linux GUI, Android (+ Widget & QS Tile)** | :white_check_mark: | :x: Third-party | :white_check_mark: |
+| **Multi-Arch (`amd64`, `arm64`, `armv7`, `386`) Server & CLI** | :white_check_mark: | :warning: Partial | N/A |
 
 ---
 

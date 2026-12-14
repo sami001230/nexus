@@ -1,0 +1,43 @@
+name: Public Repository QA & Link Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  lint-and-verify:
+    name: ShellCheck, Docker & Release Link Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bash syntax check (install.sh, docker-entrypoint.sh, benchmark)
+        run: |
+          bash -n install.sh
+          bash -n docker-entrypoint.sh
+          bash -n benchmarks/run_benchmark.sh
+
+      - name: ShellCheck lint (install.sh, docker-entrypoint.sh, benchmark)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          shellcheck -S warning install.sh docker-entrypoint.sh benchmarks/run_benchmark.sh
+
+      - name: Validate docker-compose.yml syntax
+        run: docker compose -f docker-compose.yml config --quiet
+
+      - name: Verify latest release download links & core-manifest.json
+        run: |
+          for url in \
+            "https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt" \
+            "https://github.com/sami001230/nexus/releases/latest/download/core-manifest.json" \
+            "https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-amd64.gz" \
+            "https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-arm64.gz" \
+            "https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip" \
+            "https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-arm64-v8a.apk"; do
+            code=$(curl -o /dev/null -sSLI -w '%{http_code}' "$url")
+            echo "$code  $url"
+            test "$code" -eq 200
+          done
