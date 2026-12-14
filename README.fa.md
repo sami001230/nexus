@@ -66,16 +66,40 @@ curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh | 
 
 ---
 
-## دانلود فایل‌های اجرایی (`v1.0.3`)
+## دانلود فایل‌های اجرایی (`v1.0.5`)
 
 تمام فایل‌ها دارای هش در [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) و لینک مستقیم بررسی در **VirusTotal** داخل [صفحه ریلیز](https://github.com/sami001230/nexus/releases/latest) هستند.
 
-| پلتفرم | معماری | فایل دانلود |
+### لینوکس (سرور + دسکتاپ گرافیکی + کلاینت CLI)
+| نقش | معماری | فایل دانلود |
 | :--- | :--- | :--- |
 | **سرور لینوکس** | `x86_64` (`amd64`) | [`nexuslink-server-linux-amd64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-amd64.gz) |
 | **سرور لینوکس** | `ARM64` (`aarch64`) | [`nexuslink-server-linux-arm64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-arm64.gz) |
-| **کلاینت ویندوز** | `x64` | [`nexuslink-windows-x64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip) |
+| **سرور لینوکس** | `ARMv7` (۳۲ بیتی) | [`nexuslink-server-linux-armv7.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-armv7.gz) |
+| **سرور لینوکس** | `x86` (`386`) | [`nexuslink-server-linux-386.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-386.gz) |
+| **کلاینت دسکتاپ لینوکس** | `x64` | [`nexuslink-linux-x64.tar.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-linux-x64.tar.gz) |
+| **کلاینت CLI لینوکس** | `x86_64` (`amd64`) | [`nexuslink-client-linux-amd64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-linux-amd64.gz) |
+| **کلاینت CLI لینوکس** | `ARM64` (`aarch64`) | [`nexuslink-client-linux-arm64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-linux-arm64.gz) |
+| **کلاینت CLI لینوکس** | `ARMv7` (۳۲ بیتی) | [`nexuslink-client-linux-armv7.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-linux-armv7.gz) |
+| **کلاینت CLI لینوکس** | `x86` (`386`) | [`nexuslink-client-linux-386.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-linux-386.gz) |
+
+### ویندوز (دسکتاپ گرافیکی + سرور + کلاینت CLI)
+| نقش | معماری | فایل دانلود |
+| :--- | :--- | :--- |
+| **کلاینت دسکتاپ ویندوز** *(ساختار تمیز `NexusLink.exe` + پوشه `app/`)* | `x64` | [`nexuslink-windows-x64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip) |
+| **سرور ویندوز** | `x64` (`amd64`) | [`nexuslink-server-windows-amd64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-windows-amd64.zip) |
+| **سرور ویندوز** | `ARM64` | [`nexuslink-server-windows-arm64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-windows-arm64.zip) |
+| **سرور ویندوز** | `x86` (`386`) | [`nexuslink-server-windows-386.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-windows-386.zip) |
+| **کلاینت CLI ویندوز** | `x64` (`amd64`) | [`nexuslink-client-windows-amd64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-windows-amd64.zip) |
+| **کلاینت CLI ویندوز** | `ARM64` | [`nexuslink-client-windows-arm64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-windows-arm64.zip) |
+| **کلاینت CLI ویندوز** | `x86` (`386`) | [`nexuslink-client-windows-386.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-windows-386.zip) |
+
+### اندروید (تمام معماری‌ها) و هش‌های تاییدیه
+| نقش | معماری | فایل دانلود |
+| :--- | :--- | :--- |
 | **اندروید** *(پیشنهادی)* | `arm64-v8a` | [`nexuslink-android-arm64-v8a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-arm64-v8a.apk) |
+| **اندروید** *(ARM ۳۲ بیتی)* | `armeabi-v7a` | [`nexuslink-android-armeabi-v7a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-armeabi-v7a.apk) |
+| **اندروید** *(کروم‌بوک / x86_64)* | `x86_64` | [`nexuslink-android-x86_64.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-x86_64.apk) |
 | **اندروید** *(همه دستگاه‌ها)* | `Universal` | [`nexuslink-android-universal.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-universal.apk) |
 | **هش‌های تاییدیه** | `همه` | [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) |
 
@@ -99,13 +123,13 @@ xychart-beta
 
 <div dir="rtl">
 
-*ترتیب ستون‌ها از چپ به راست: VPN عمومی استاندارد (94 / 118 / 22 ms) · پروکسی خودمیزبان عادی (61 / 79 / 11 ms) · **NexusLink v1.0.3** (42 / 49 / 2 ms).*
+*ترتیب ستون‌ها از چپ به راست: VPN عمومی استاندارد (94 / 118 / 22 ms) · پروکسی خودمیزبان عادی (61 / 79 / 11 ms) · **NexusLink v1.0.5** (42 / 49 / 2 ms).*
 
 ---
 
 ## ماتریس امکانات
 
-| قابلیت | NexusLink `v1.0.3` | پنل‌های تک‌پروتکل رایج | اپلیکیشن‌های تجاری |
+| قابلیت | NexusLink `v1.0.5` | پنل‌های تک‌پروتکل رایج | اپلیکیشن‌های تجاری |
 | :--- | :---: | :---: | :---: |
 | **مالکیت کامل سرور بدون تله‌متری** | :white_check_mark: | :white_check_mark: | :x: |
 | **نصب تک‌دستوری + بررسی اجباری `SHA-256`** | :white_check_mark: | :warning: ناقص | — |

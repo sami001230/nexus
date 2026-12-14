@@ -2,6 +2,20 @@
 
 All notable binary releases of **NexusLink** are documented in this file.
 
+## [v1.0.5] - 2026-12-14
+
+### Added
+- **Full Cross-Platform Server + Client Matrix (20 Binaries + SHA256SUMS):**
+  - **Linux:** Server & CLI Client for `amd64`, `arm64`, `armv7`, `386` + Full Linux Desktop GUI (`nexuslink-linux-x64.tar.gz`).
+  - **Windows:** Clean Desktop GUI (`nexuslink-windows-x64.zip` with single root `NexusLink.exe` launcher and all DLLs neatly organized in `app/`) + Server & CLI Client for `amd64`, `arm64`, `386`.
+  - **Android:** All ABI splits (`arm64-v8a`, `armeabi-v7a`, `x86_64`) + `universal` APK.
+- **Android Experience Upgrade:** Home screen toggle widget, rich disconnect/reconnect notification actions, Quick Settings tile sync, and QR smart import sheet.
+- **P2P Mesh & MagicDNS:** Local `.nexus.ts.net` / `.nexus.local` hostname resolution and low-latency encrypted mesh networking.
+- **Glassmorphism Web Panel:** Redesigned executive dashboard, hardened security headers, and automated setup wizard.
+- **Synchronized Version Stamping:** Consistent version metadata across Windows, Linux, Android, and Web Panel.
+
+---
+
 ## [v1.0.3] - 2026-12-14
 
 ### Added

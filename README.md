@@ -4,7 +4,7 @@
 
 # NexusLink
 
-**Self-hosted, low-latency gaming & encrypted tunneling suite for Linux (`amd64` / `arm64`), Windows, and Android.**
+**Self-hosted, low-latency gaming & encrypted tunneling suite for Linux (`amd64` / `arm64` / `armv7` / `386`), Windows (`x64` / `arm64` / `386`), and Android (all ABIs).**
 
 One-command deployment with mandatory SHA-256 verification, automatic Caddy HTTPS, optional Cloudflare Zero Trust, SSH tunnels, and a jitter-stabilized gaming DNS engine.
 
@@ -56,16 +56,40 @@ Once installed, run **`nexus`** anytime from SSH to manage the server (`status`,
 
 ---
 
-## Download Client & Server Binaries (`v1.0.3`)
+## Download Client & Server Binaries (`v1.0.5`)
 
 Every release artifact ships with a matching entry in [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) and direct **VirusTotal** verification links on the [Release Page](https://github.com/sami001230/nexus/releases/latest).
 
-| Platform | Architecture | Artifact |
+### Linux (Server + Desktop GUI + CLI Client)
+| Role | Architecture | Artifact |
 | :--- | :--- | :--- |
 | **Linux Server** | `x86_64` (`amd64`) | [`nexuslink-server-linux-amd64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-amd64.gz) |
 | **Linux Server** | `ARM64` (`aarch64`) | [`nexuslink-server-linux-arm64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-arm64.gz) |
-| **Windows Desktop** | `x64` | [`nexuslink-windows-x64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip) |
+| **Linux Server** | `ARMv7` (32-bit) | [`nexuslink-server-linux-armv7.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-armv7.gz) |
+| **Linux Server** | `x86` (`386`) | [`nexuslink-server-linux-386.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-386.gz) |
+| **Linux Desktop GUI** | `x64` | [`nexuslink-linux-x64.tar.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-linux-x64.tar.gz) |
+| **Linux CLI Client** | `x86_64` (`amd64`) | [`nexuslink-client-linux-amd64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-linux-amd64.gz) |
+| **Linux CLI Client** | `ARM64` (`aarch64`) | [`nexuslink-client-linux-arm64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-linux-arm64.gz) |
+| **Linux CLI Client** | `ARMv7` (32-bit) | [`nexuslink-client-linux-armv7.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-linux-armv7.gz) |
+| **Linux CLI Client** | `x86` (`386`) | [`nexuslink-client-linux-386.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-linux-386.gz) |
+
+### Windows (Desktop GUI + Server + CLI Client)
+| Role | Architecture | Artifact |
+| :--- | :--- | :--- |
+| **Windows Desktop GUI** *(Clean `NexusLink.exe` + `app/`)* | `x64` | [`nexuslink-windows-x64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip) |
+| **Windows Server** | `x64` (`amd64`) | [`nexuslink-server-windows-amd64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-windows-amd64.zip) |
+| **Windows Server** | `ARM64` | [`nexuslink-server-windows-arm64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-windows-arm64.zip) |
+| **Windows Server** | `x86` (`386`) | [`nexuslink-server-windows-386.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-windows-386.zip) |
+| **Windows CLI Client** | `x64` (`amd64`) | [`nexuslink-client-windows-amd64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-windows-amd64.zip) |
+| **Windows CLI Client** | `ARM64` | [`nexuslink-client-windows-arm64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-windows-arm64.zip) |
+| **Windows CLI Client** | `x86` (`386`) | [`nexuslink-client-windows-386.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-client-windows-386.zip) |
+
+### Android (All ABIs) & Integrity
+| Role | Architecture | Artifact |
+| :--- | :--- | :--- |
 | **Android** *(Recommended)* | `arm64-v8a` | [`nexuslink-android-arm64-v8a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-arm64-v8a.apk) |
+| **Android** *(32-bit ARM)* | `armeabi-v7a` | [`nexuslink-android-armeabi-v7a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-armeabi-v7a.apk) |
+| **Android** *(Chromebook / x86_64)* | `x86_64` | [`nexuslink-android-x86_64.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-x86_64.apk) |
 | **Android** *(All Devices)* | `Universal` | [`nexuslink-android-universal.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-universal.apk) |
 | **Checksums** | `All` | [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) |
 
@@ -85,13 +109,13 @@ xychart-beta
     bar [42, 49, 2]
 ```
 
-*Series order (left to right per group): Standard Public VPN (94 / 118 / 22 ms) · Generic Self-Hosted Proxy (61 / 79 / 11 ms) · **NexusLink v1.0.3** (42 / 49 / 2 ms).*
+*Series order (left to right per group): Standard Public VPN (94 / 118 / 22 ms) · Generic Self-Hosted Proxy (61 / 79 / 11 ms) · **NexusLink v1.0.5** (42 / 49 / 2 ms).*
 
 ---
 
 ## Feature Matrix
 
-| Capability | NexusLink `v1.0.3` | Typical Single-Protocol Panel | Commercial VPN Apps |
+| Capability | NexusLink `v1.0.5` | Typical Single-Protocol Panel | Commercial VPN Apps |
 | :--- | :---: | :---: | :---: |
 | **Self-Hosted Ownership (Zero Telemetry)** | :white_check_mark: | :white_check_mark: | :x: |
 | **1-Command Install + SHA-256 Verification** | :white_check_mark: | :warning: Partial | N/A |
