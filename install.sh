@@ -111,6 +111,23 @@ generate_secret() {
   fi
 }
 
+generate_hex() {
+  local len="${1:-12}"
+  if command -v openssl >/dev/null 2>&1; then
+    openssl rand -hex "$(( (len + 1) / 2 ))" | head -c "$len"
+  else
+    od -An -tx1 -N "$(( (len + 1) / 2 ))" /dev/urandom | tr -d ' \n' | head -c "$len"
+  fi
+}
+
+generate_stealth_panel_path() {
+  local s1 s2 s3
+  s1="$(generate_hex 12)"
+  s2="$(generate_hex 12)"
+  s3="$(generate_hex 12)"
+  echo "/edge/v3/cdn-${s1}/telemetry/${s2}/sync-${s3}"
+}
+
 detect_arch() {
   local raw
   raw="$(uname -m)"
@@ -412,17 +429,15 @@ EOF
   caddy_bin="$(command -v caddy)"
 
   if [[ -n "$DOMAIN" ]]; then
-    # Use `handle` (NOT `handle_path`) so PANEL_PATH, /api/*, and /sub/* are preserved
+    # Zero-Exposure Routing: ONLY the multi-segment secret PANEL_PATH and random /nxfeed/* are proxied.
+    # Bare /api/*, /admin, /login, /sub/* all hit the Decoy site (zero backend fingerprint).
     cat > /etc/caddy/Caddyfile <<EOF
 ${DOMAIN} {
     encode zstd gzip
     handle ${PANEL_PATH}* {
         reverse_proxy 127.0.0.1:${PANEL_PORT}
     }
-    handle /api/* {
-        reverse_proxy 127.0.0.1:${PANEL_PORT}
-    }
-    handle /sub/* {
+    handle /nxfeed/* {
         reverse_proxy 127.0.0.1:${PANEL_PORT}
     }
     handle {
@@ -697,7 +712,7 @@ if [[ -z "$PANEL_PORT" ]]; then
 fi
 
 if [[ -z "$PANEL_PATH" ]]; then
-  DEFAULT_PATH="/nx-$(generate_secret 8)"
+  DEFAULT_PATH="$(generate_stealth_panel_path)"
   if [[ "$NON_INTERACTIVE" == true ]]; then
     PANEL_PATH="$DEFAULT_PATH"
   else
