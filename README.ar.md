@@ -34,9 +34,9 @@ docker compose up -d
 - تفعيل Cloudflare Zero Trust: `--cf-token <TOKEN>`
 - أداة الإدارة عبر الطرفية: **`nexus`** (`status`, `info`, `logs`, `restart`, `update`, `uninstall`).
 
-## تحميل الإصدارات (`v1.0.6`)
+## تحميل الإصدارات (`v2.1.1`)
 
-جميع الملفات الـ 25 متوفرة على [صفحة الإصدار v1.0.6](https://github.com/sami001230/nexus/releases/latest):
+جميع الملفات الـ 25 متوفرة على [صفحة الإصدار v2.1.1](https://github.com/sami001230/nexus/releases/latest):
 
 | المنصة | المعمارية | الملف |
 | :--- | :--- | :--- |

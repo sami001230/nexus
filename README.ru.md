@@ -28,9 +28,9 @@ docker compose up -d
 - С Cloudflare Zero Trust: `--cf-token <TOKEN>`
 - Управление сервером: команда **`nexus`** (`status`, `info`, `logs`, `restart`, `update`, `uninstall`).
 
-## Загрузка бинарных файлов (`v1.0.6`)
+## Загрузка бинарных файлов (`v2.1.1`)
 
-Все 25 артефактов (Linux Server/CLI/Desktop, Windows GUI/Server/CLI, Android `arm64-v8a`/`armeabi-v7a`/`x86_64`/`universal`, `core-manifest.json` и `SHA256SUMS.txt`) доступны на [странице релиза v1.0.6](https://github.com/sami001230/nexus/releases/latest):
+Все 25 артефактов (Linux Server/CLI/Desktop, Windows GUI/Server/CLI, Android `arm64-v8a`/`armeabi-v7a`/`x86_64`/`universal`, `core-manifest.json` и `SHA256SUMS.txt`) доступны на [странице релиза v2.1.1](https://github.com/sami001230/nexus/releases/latest):
 
 | Платформа | Архитектура | Файл |
 | :--- | :--- | :--- |

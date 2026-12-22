@@ -28,9 +28,9 @@ docker compose up -d
 - 启用 Cloudflare Zero Trust：`--cf-token <TOKEN>`
 - 终端管理命令：**`nexus`**（支持 `status` / `info` / `logs` / `restart` / `update` / `uninstall`）。
 
-## 下载预编译版本 (`v1.0.6`)
+## 下载预编译版本 (`v2.1.1`)
 
-全部 25 个发布包（Linux 服务端/CLI/桌面端、Windows 桌面端/服务端/CLI、Android 全架构 APK、`core-manifest.json` 与 `SHA256SUMS.txt`）均位于 [v1.0.6 发布页](https://github.com/sami001230/nexus/releases/latest)：
+全部 25 个发布包（Linux 服务端/CLI/桌面端、Windows 桌面端/服务端/CLI、Android 全架构 APK、`core-manifest.json` 与 `SHA256SUMS.txt`）均位于 [v2.1.1 发布页](https://github.com/sami001230/nexus/releases/latest)：
 
 | 平台 | 架构 | 文件 |
 | :--- | :--- | :--- |

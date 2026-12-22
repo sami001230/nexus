@@ -33,11 +33,11 @@ if [[ -n "$PROXY" || "$TARGET" == http://* || "$TARGET" == https://* ]]; then
   done
 else
   echo "[Benchmark] Running ${SAMPLES} ICMP probes to ${TARGET}..."
-  ping -c "$SAMPLES" -i 0.2 "$TARGET" | awk -F'time=' '/time=/{split($2,a," "); n++; printf "%d,%.2f\n", n, a[1]}' >> "$OUT_CSV"
+  ping -c "$SAMPLES" -i 0.2 "$TARGET" | awk -F'time=' '/time=/{split($2,a," "); n++; printf "%d,%.2f\n", n, a[1]}' >> "$OUT_CSV" || true
 fi
 
 python3 - "$OUT_CSV" <<'PYEOF'
-import csv, math, sys
+import csv, sys
 
 path = sys.argv[1]
 vals = []

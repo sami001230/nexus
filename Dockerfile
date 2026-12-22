@@ -25,7 +25,7 @@ RUN set -eu; \
     ASSET="nexuslink-server-linux-${ARCH}.gz"; \
     curl -fsSL "${BASE}/SHA256SUMS.txt" -o /tmp/SHA256SUMS.txt; \
     curl -fsSL "${BASE}/${ASSET}" -o "/tmp/${ASSET}"; \
-    EXPECTED="$(awk -v f="${ASSET}" '$2 == f || $2 == ("*" f) { print tolower($1); exit }' /tmp/SHA256SUMS.txt)"; \
+    EXPECTED="$(awk -v f="${ASSET}" '{ sub(/\r$/, ""); if ($2 == f || $2 == ("*" f)) { print tolower($1); exit } }' /tmp/SHA256SUMS.txt)"; \
     ACTUAL="$(sha256sum "/tmp/${ASSET}" | awk '{print tolower($1)}')"; \
     test -n "${EXPECTED}" && test "${ACTUAL}" = "${EXPECTED}"; \
     gzip -dc "/tmp/${ASSET}" > /usr/local/bin/nexuslink-server; \

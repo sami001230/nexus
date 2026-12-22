@@ -2,6 +2,20 @@
 
 All notable binary releases of **NexusLink** are documented in this file.
 
+## [v2.1.1] - 2026-12-22
+
+### Added
+- **Smart Caddy Subscription Routing (`--sub-path` & `--fix-caddy`):** Automatically reads configured subscription prefixes from `/etc/nexuslink/config.json` (plus optional `--sub-path /prefix1,/prefix2`) and proxies them alongside the secret panel path while keeping bare `/api/*`, `/admin`, and `/login` behind the decoy page.
+- **`nexus caddy-sync` CLI Command:** One-command repair/sync for Caddy routes on existing servers with automatic backend HTTP/HTTPS detection (eliminates subscription `404` and backend TLS `502` errors).
+- **Automatic Update Rollback:** `--update` now preserves `${BIN_DST}.bak` and restores it automatically if `nexuslink.service` fails to restart.
+
+### Fixed
+- **`install.sh` Reliability & Safety:** Replaced leaking `trap RETURN` with centralized `EXIT` cleanup, made SHA-256 verification CRLF-safe, replaced binary `grep` with `LC_ALL=C od` ELF detection, enforced `python3` for safe loopback binding, normalized `PANEL_PATH`, suppressed Caddy `Server` header, and reported `cloudflared service install` errors.
+- **`Dockerfile` & Benchmarks:** Made Dockerfile SHA-256 lookup CRLF-safe; guarded `ping` under `set -e` in `benchmarks/run_benchmark.sh` and removed unused `math` import.
+- **Documentation Sync:** Updated `README.md`, `README.fa.md`, and multilingual READMEs to `v2.1.1` with exact release download links and Caddy troubleshooting.
+
+---
+
 ## [v1.0.6] - 2026-12-14
 
 ### Added
