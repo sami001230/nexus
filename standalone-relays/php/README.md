@@ -8,7 +8,42 @@ Standalone, zero-dependency PHP 8.x implementation of **NL-WP-v2** (AES-256-GCM 
 - PHP `8.0+` (توصیه: `8.1+` یا `8.2+`) با افزونه‌های استاندارد `openssl`, `hash`, `json`
 - دسترسی نوشتن در دایرکتوری موقت (`sys_get_temp_dir()` یا `NL_WP_SPOOL_DIR`)
 
-## راه‌اندازی روی cPanel / DirectAdmin / WordPress
+## آموزش گام‌به‌گام نصب در cPanel (بدون نیاز به VPS یا هسته سرور)
+
+1. **ورود به File Manager:**
+   - وارد **cPanel** شوید و از بخش **Files** روی **File Manager** کلیک کنید.
+   - وارد پوشه `public_html` شوید (توصیه می‌شود یک پوشه غیرتداخلی و عادی بسازید، مثلاً `+ Folder` → نام `assets-sync`).
+2. **آپلود `wp-bridge.php`:**
+   - داخل همان پوشه روی **Upload** کلیک کرده و فایل `wp-bridge.php` را آپلود کنید.
+   - روی `wp-bridge.php` کلیک راست → **Change Permissions** را بزنید و دسترسی را روی **`0644`** قرار دهید.
+3. **ساخت فایل تنظیمات `wp-bridge-config.php`:**
+   - در همان پوشه کنار `wp-bridge.php` روی **`+ File`** کلیک کنید و نام آن را دقیقاً `wp-bridge-config.php` بگذارید.
+   - روی `wp-bridge-config.php` کلیک راست → **Edit** بزنید و کد زیر را قرار دهید (حتماً کلید را عوض کنید):
+     ```php
+     <?php
+     define('NL_WP_SECRET', 'REPLACE_WITH_STRONG_RANDOM_32_PLUS_BYTES_SECRET');
+     define('NL_WP_RELAY_ID', 'wp-node-1');
+     define('NL_WP_ALLOW_LEGACY_V1', false);
+     define('NL_WP_DECOY_MODE', 'auto');
+     define('NL_WP_MAX_CHUNK', 16384);
+     define('NL_WP_MAX_SOCKETS', 16);
+     ```
+   - دسترسی `wp-bridge-config.php` را روی **`0640`** یا **`0600`** بگذارید.
+4. **محافظت با `.htaccess` (بسیار مهم):**
+   - یک فایل `.htaccess` در همان پوشه بسازید (یا در انتهای `.htaccess` موجود اضافه کنید) تا دسترسی مستقیم وب به فایل تنظیمات بسته شود:
+     ```apache
+     <Files "wp-bridge-config.php">
+         Require all denied
+     </Files>
+     ```
+5. **تنظیم نسخه PHP و افزونه‌ها:**
+   - در cPanel به بخش **Software → Select PHP Version** (یا **MultiPHP Manager**) بروید.
+   - نسخه **PHP 8.1** یا **8.2+** را انتخاب کنید و از فعال بودن افزونه‌های **`openssl`**, **`json`** و **`hash`** مطمئن شوید.
+6. **تست Decoy و اتصال کلاینت:**
+   - آدرس `https://yourdomain.com/assets-sync/wp-bridge.php` را در مرورگر باز کنید؛ باید یک صفحه عادی وردپرسی/HTML (بدون هدر تونل) نمایش داده شود.
+   - سپس با `nexuslink-client.exe connect -c php-standalone.json -non-interactive -no-admin-prompt` (یا Import همین JSON در اپ ویندوز/اندروید) متصل شوید.
+
+## راه‌اندازی روی DirectAdmin / WordPress
 
 1. فایل `wp-bridge.php` را در یک مسیر مناسب آپلود کنید (مثلاً در ریشه سایت یا مسیر غیرتداخلی مانند `/wp-content/uploads/cache-sync.php` یا `/assets/sync.php`).
 2. **بهترین روش تنظیم کلید (بدون دستکاری کد اصلی):** کنار `wp-bridge.php` یک فایل به نام `wp-bridge-config.php` بسازید (یا متغیرهای محیطی زیر را در پنل هاست تنظیم کنید):
