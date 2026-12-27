@@ -106,6 +106,16 @@ nexus uninstall   # حذف کامل سرویس و فایل‌های مدیریت
 
 ---
 
+## رله‌های مستقل و رایگان (`standalone-relays/`)
+
+اسکریپت‌های آماده دیپلوی بدون وابستگی برای اجرا روی هاست‌های رایگان یا اشتراکی (به‌صورت مستقل یا هاپ کمکی):
+
+- **PHP / WordPress (`NL-WP-v2`)**: [`standalone-relays/php/`](./standalone-relays/php/README.md) (`wp-bridge.php`)
+- **ورکرهای JS کلادفلر و آروان‌کلود**: [`standalone-relays/workers/`](./standalone-relays/workers/README.md) (`cloudflare-worker.js`, `arvancloud-worker.js`)
+- **Google Apps Script (GAS و XDrive)**: [`standalone-relays/gas/`](./standalone-relays/gas/README.md) (`gas_relay_code.gs`, `xdrive_bridge_code.gs`)
+
+---
+
 ## بررسی صحت فایل‌ها (SHA-256)
 
 </div>

@@ -90,6 +90,16 @@ Get-FileHash .\nexuslink-windows-x64.zip -Algorithm SHA256
 
 ---
 
+## Standalone Free Relays (`standalone-relays/`)
+
+Ready-to-deploy, zero-dependency relay scripts that run without the full server binary:
+
+- **PHP / WordPress (`NL-WP-v2`)**: [`standalone-relays/php/`](./standalone-relays/php/README.md) (`wp-bridge.php`)
+- **Cloudflare & ArvanCloud JS Workers**: [`standalone-relays/workers/`](./standalone-relays/workers/README.md) (`cloudflare-worker.js`, `arvancloud-worker.js`)
+- **Google Apps Script (GAS & XDrive)**: [`standalone-relays/gas/`](./standalone-relays/gas/README.md) (`gas_relay_code.gs`, `xdrive_bridge_code.gs`)
+
+---
+
 ## Security, Privacy & Changelog
 
 - **Security Policy:** [SECURITY.md](./SECURITY.md)
