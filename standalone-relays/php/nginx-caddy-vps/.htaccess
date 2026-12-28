@@ -1,0 +1,9 @@
+<Files "wp-bridge-config.php">
+    Require all denied
+</Files>
+<Files "wp-bridge-config.php.example">
+    Require all denied
+</Files>
+<FilesMatch "\.(log|bak|sql|ini|conf)$">
+    Require all denied
+</FilesMatch>

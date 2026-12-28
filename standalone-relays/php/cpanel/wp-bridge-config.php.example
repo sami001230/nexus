@@ -1,0 +1,13 @@
+<?php
+// Rename to wp-bridge-config.php next to wp-bridge.php and replace NL_WP_SECRET.
+define('NL_WP_SECRET', 'REPLACE_WITH_STRONG_RANDOM_32_PLUS_BYTES_SECRET');
+define('NL_WP_RELAY_ID', 'wp-node-1');
+define('NL_WP_ALLOW_LEGACY_V1', false);
+define('NL_WP_DECOY_MODE', 'auto'); // auto | html | json | wp_blog
+// Safe limits for shared hosting (increase only on dedicated VPS):
+define('NL_WP_MAX_CHUNK', 16384);
+define('NL_WP_MAX_SOCKETS', 16);
+define('NL_WP_MAX_GLOBAL_SOCKETS', 64);
+define('NL_WP_HOLDER_TTL', 60);
+// Keep false in production:
+define('NL_WP_ALLOW_LOOPBACK_TEST', false);

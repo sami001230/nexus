@@ -1,20 +1,33 @@
-# NexusLink Standalone Relays — رله‌های مستقل و رایگان
+# NexusLink Standalone Relays — رله‌های مستقل بر اساس پنل
 
-این پوشه شامل اسکریپت‌های مستقل و رایگان برای راه‌اندازی رله‌های مقاوم در برابر فیلترینگ بدون نیاز به باینری کامل سرور (یا به عنوان هاپ کمکی) است.
+تمام رله‌های مستقل و رایگان در پوشه‌های مجزا متناسب با هر پنل و پلتفرم مرتب شده‌اند تا مستقیم آپلود و دیپلوی شوند.
 
-This folder bundles standalone, zero-dependency relay scripts that can run on free or shared hosting platforms as independent relays or chained hops for NexusLink.
+All standalone, zero-dependency relay scripts are organized into per-panel folders ready for direct upload and deployment.
 
-## ساختار پوشه‌ها / Directory Structure
+## ساختار پوشه‌ها / Directory Tree
 
-| پوشه / Folder | پلتفرم / Platform | فایل‌ها / Files | راهنما / Guide |
-| :--- | :--- | :--- | :--- |
-| `php/` | هاست اشتراکی PHP / cPanel / DirectAdmin / WordPress | `wp-bridge.php` | [php/README.md](./php/README.md) |
-| `workers/` | Cloudflare Workers & ArvanCloud Edge Compute | `cloudflare-worker.js`, `arvancloud-worker.js`, `wrangler.toml.example` | [workers/README.md](./workers/README.md) |
-| `gas/` | Google Apps Script (GAS Relay & XDrive Zero-OAuth Bridge) | `gas_relay_code.gs`, `xdrive_bridge_code.gs` | [gas/README.md](./gas/README.md) |
+### ۱. PHP / WordPress (`php/`)
+| پنل / پلتفرم | پوشه آماده آپلود | محتویات |
+| :--- | :--- | :--- |
+| **cPanel** | [php/cpanel/](./php/cpanel/README.md) | `wp-bridge.php`, `wp-bridge-config.php.example`, `.htaccess`, `README.md` |
+| **DirectAdmin** | [php/directadmin/](./php/directadmin/README.md) | `wp-bridge.php`, `wp-bridge-config.php.example`, `.htaccess`, `README.md` |
+| **Plesk** | [php/plesk/](./php/plesk/README.md) | `wp-bridge.php`, `wp-bridge-config.php.example`, `.htaccess`, `README.md` |
+| **WordPress (کنار سایت فعال)** | [php/wordpress-site/](./php/wordpress-site/README.md) | `wp-bridge.php`, `wp-bridge-config.php.example`, `.htaccess`, `README.md` |
+| **VPS (Nginx / Caddy + PHP-FPM)** | [php/nginx-caddy-vps/](./php/nginx-caddy-vps/README.md) | `wp-bridge.php`, `wp-bridge-config.php.example`, `.htaccess`, `nginx-snippet.conf`, `caddy-snippet.Caddyfile`, `README.md` |
+
+### ۲. JS Edge Workers (`workers/`)
+| پلتفرم | پوشه آماده دیپلوی | محتویات |
+| :--- | :--- | :--- |
+| **Cloudflare Workers** | [workers/cloudflare/](./workers/cloudflare/README.md) | `cloudflare-worker.js`, `wrangler.toml.example`, `README.md` |
+| **ArvanCloud Edge Compute** | [workers/arvancloud/](./workers/arvancloud/README.md) | `arvancloud-worker.js`, `README.md` |
+
+### ۳. Google Apps Script (`gas/`)
+| سرویس | پوشه آماده دیپلوی | محتویات |
+| :--- | :--- | :--- |
+| **GAS Relay (`UrlFetchApp`)** | [gas/gas-relay/](./gas/gas-relay/README.md) | `gas_relay_code.gs`, `README.md` |
+| **XDrive Bridge (`DriveApp`)** | [gas/xdrive-bridge/](./gas/xdrive-bridge/README.md) | `xdrive_bridge_code.gs`, `README.md` |
 
 ## نکات امنیتی مهم / Security Notes
-
-- **هرگز کلید پیش‌فرض را نگه ندارید:** قبل از دیپلوی، مقدار `NL_WP_SECRET` / `RELAY_SECRET` / `AUTH_KEY` را با یک رشته تصادفی حداقل ۳۲ کاراکتری (۲۵۶ بیت) جایگزین کنید.
-- **Never ship default secrets:** Always replace placeholder keys (`CHANGE_ME_*`) with a cryptographically random 32+ character secret before deploying.
-- **مسیرهای غیرتداخلی:** اگر سرور اصلی روی دامنه شما فعال است، Worker یا PHP Bridge را روی ساب‌دامنه یا مسیر جداگانه قرار دهید.
-- در سرورهای دارای چند کاربر یا پلن اشتراکی، محدودیت‌های حافظه/زمان اجرا (مثل `max_execution_time` در هاست اشتراکی و کوئوتای روزانه GAS) را مطابق راهنمای هر پوشه رعایت کنید.
+- قبل از دیپلوی حتماً `NL_WP_SECRET` / `RELAY_SECRET` / `AUTH_KEY` را با یک کلید تصادفی حداقل ۳۲ کاراکتری جایگزین کنید.
+- در هاست‌های PHP فایل `.htaccess` برای مسدودسازی دسترسی مستقیم وب به `wp-bridge-config.php` داخل هر پوشه قرار دارد.
+- برای اتصال **ایران → آروان → کلادفلر (۲ هاپ)** راهنمای [workers/arvancloud/README.md](./workers/arvancloud/README.md) را ببینید.

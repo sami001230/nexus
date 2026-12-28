@@ -1,0 +1,17 @@
+# Add inside your domain block in /etc/caddy/Caddyfile
+yourdomain.com {
+    encode zstd gzip
+    header -Server
+
+    handle_path /assets-sync/* {
+        root * /var/www/nl-php-relay
+        @blocked {
+            path */.* *.log *.bak *.sql *.ini *.conf *wp-bridge-config*
+        }
+        respond @blocked 404
+        php_fastcgi unix//run/php/php8.1-fpm.sock {
+            index wp-bridge.php
+        }
+        file_server
+    }
+}

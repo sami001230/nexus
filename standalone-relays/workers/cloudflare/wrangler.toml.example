@@ -1,0 +1,43 @@
+# Cloudflare Workers configuration for NexusLink NL-WP-v2 (phpbridge-cdn)
+# Copy to wrangler.toml and set secrets via `wrangler secret put RELAY_SECRET`.
+
+name = "nexuslink-phpbridge-cdn"
+main = "cloudflare-worker.js"
+compatibility_date = "2026-03-01"
+
+# IMPORTANT — Route Collision Prevention:
+# Mount this Worker on a dedicated subdomain (e.g. edge-cdn.example.com/*)
+# OR a non-colliding prefix (e.g. assets.example.com/cf-worker-sync/*)
+# so it NEVER collides with live origin paths on assets.example.com
+# (/wp-admin/admin-ajax.php, /wp-json/*, /wp-content/uploads/*).
+routes = [
+  { pattern = "edge-cdn.example.com/*", zone_name = "example.com" }
+]
+
+# Mandatory Durable Object binding so multi-isolate HTTP POSTs share:
+# - cloudflare:sockets TCP handles
+# - NL-WP-v2 session ARQ outboxes & reorder buffers
+# - Bounded 16,384-entry anti-replay cache
+# - Encrypted CTRL 0x03/0x04 reverse-tunnel rendezvous
+[[durable_objects.bindings]]
+name = "PHPBRIDGE_DO"
+class_name = "PHPBridgeSessionDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PHPBridgeSessionDO"]
+
+[vars]
+RELAY_ID = "cf-edge-1"
+MAX_CHUNK_BYTES = "32768"
+DOWNLINK_WAIT_MS = "25"
+SITE_NAME = "Editorial Journal & Studio Archive"
+
+# Optional Chained / Upstream Server Mode:
+# UPSTREAM_URL = "https://assets.example.com"
+# UPSTREAM_RELAY_ID = "origin-1"
+
+# Secrets (set with `wrangler secret put`):
+# - RELAY_SECRET (required, >= 16 chars)
+# - UPSTREAM_SECRET (optional, if Chained hop-2 uses a different PSK)
+# - RELAY_KEYS (optional JSON array for multi-tenant keys: [{"relayID":"u1","secret":"..."}])
