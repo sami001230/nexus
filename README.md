@@ -61,7 +61,7 @@ nexus uninstall   # Clean removal of service, binaries & managed configs
 
 ---
 
-## What's New in `v3.2.0`
+## What's New in `v3.2.1`
 
 - **Security & Cryptography:** Upgraded Zeron DNS Pico/Nano framing to ChaCha20 with 64-bit HMAC-SHA256 authentication and random-seeded nonces; fail-closed SSH host-key verification by default; hardened `nexusnaive` with bounded GCM nonce replay cache, cached AEAD, uTLS Chrome handshake, and mux mutex guards.
 - **Core & Mesh Stability:** Fixed `singboxengine` UDP/QUIC cleanup and TUIC IPv4/IPv6/domain address framing; fixed Mesh LAN E2E file transfer discovery and chunk fanout fallback; capped `mierustream` handshake concurrency and `stealthstream` accept channel wait.
@@ -71,7 +71,7 @@ nexus uninstall   # Clean removal of service, binaries & managed configs
 
 ---
 
-## Downloads (`v3.2.0`)
+## Downloads (`v3.2.1`)
 
 All release assets are published on **[GitHub Releases](https://github.com/sami001230/nexus/releases/latest)** with mandatory integrity files:
 
