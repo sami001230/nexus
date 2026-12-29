@@ -5,11 +5,13 @@
 // to match your NexusLink XDrive PSK / AuthKey, then select authorizeDrive and click Run
 // once in the Apps Script Editor before deploying as a Web App.
 const AUTH_KEY = "CHANGE_ME_WITH_STRONG_256BIT_KEY";
+const ALLOWED_FOLDER_ID = "";
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
 const STALE_CHUNK_TTL_MS = 15 * 60 * 1000;
 const MAX_OPPORTUNISTIC_CLEANUP = 10;
 const DEFAULT_CLEANUP_LIMIT = 200;
+const MAX_CHUNK_BYTES = 2 * 1024 * 1024;
 
 function _jsonResponse(obj) {
   return ContentService
@@ -25,6 +27,30 @@ function _expectedAuthKey() {
     }
   } catch (e) {}
   return String(AUTH_KEY || "").trim();
+}
+
+function _expectedFolderId() {
+  try {
+    var prop = PropertiesService.getScriptProperties().getProperty("XDRIVE_FOLDER_ID");
+    if (prop && String(prop).trim() !== "") {
+      return String(prop).trim();
+    }
+  } catch (e) {}
+  return String(ALLOWED_FOLDER_ID || "").trim();
+}
+
+function _checkReplay(req) {
+  if (!req || req.ts === undefined || !req.nonce) return false;
+  var now = Math.floor(Date.now() / 1000);
+  var ts = parseInt(String(req.ts), 10);
+  if (isNaN(ts) || Math.abs(now - ts) > 120) return false;
+  try {
+    var cache = CacheService.getScriptCache();
+    var key = "xd_nonce_" + String(req.nonce).slice(0, 64);
+    if (cache.get(key)) return false;
+    cache.put(key, "1", 150);
+  } catch (e) {}
+  return true;
 }
 
 function _isUnconfiguredAuthKey(k) {
@@ -203,8 +229,14 @@ function _handleUpload(folderId, req) {
   if (!b64) {
     return _jsonResponse({ok: false, error: "missing base64 data"});
   }
+  if (b64.length > Math.ceil(MAX_CHUNK_BYTES * 4 / 3) + 16) {
+    return _jsonResponse({ok: false, error: "chunk_too_large"});
+  }
   var mimeType = String(req.mimeType || req.mime_type || "application/octet-stream");
   var bytes = Utilities.base64Decode(b64);
+  if (bytes.length > MAX_CHUNK_BYTES) {
+    return _jsonResponse({ok: false, error: "chunk_too_large"});
+  }
   var blob = Utilities.newBlob(bytes, mimeType, name);
 
   var lock = LockService.getScriptLock();
@@ -279,6 +311,9 @@ function _handleDownload(folderId, req) {
   if (!_fileInFolder(file, folderId)) {
     return _jsonResponse({ok: false, error: "file does not belong to folder_id"});
   }
+  if (file.getSize() > MAX_CHUNK_BYTES) {
+    return _jsonResponse({ok: false, error: "chunk_too_large"});
+  }
   var bytes = file.getBlob().getBytes();
   return _jsonResponse({
     ok: true,
@@ -297,6 +332,9 @@ function _handleDelete(folderId, req) {
   var file = DriveApp.getFileById(fileId);
   if (!_fileInFolder(file, folderId)) {
     return _jsonResponse({ok: false, error: "file does not belong to folder_id"});
+  }
+  if (file.getSize() > MAX_CHUNK_BYTES) {
+    return _jsonResponse({ok: false, error: "chunk_too_large"});
   }
   file.setTrashed(true);
   return _jsonResponse({ok: true, id: fileId, deleted: true});
@@ -353,11 +391,27 @@ function handleBridgeRequest(req) {
   if (!_constantTimeEqualSHA256(providedKey, expectedKey)) {
     return _jsonResponse({ok: false, error: "unauthorized: invalid auth_key"});
   }
+  if (!_checkReplay(req)) {
+    return _jsonResponse({ok: false, error: "replay_detected"});
+  }
+  var pinnedFolder = _expectedFolderId();
   var folderId = String(req.folder_id || "").trim();
+  if (pinnedFolder) {
+    if (folderId && folderId !== pinnedFolder) {
+      return _jsonResponse({ok: false, error: "forbidden: folder_id mismatch"});
+    }
+    folderId = pinnedFolder;
+  }
   if (!folderId) {
     return _jsonResponse({ok: false, error: "missing folder_id"});
   }
   var action = String(req.action || "").trim().toLowerCase();
+  if (action === "upload" && req.name !== undefined) {
+    var fname = String(req.name || "");
+    if (!fname || fname.indexOf("..") !== -1 || fname.indexOf("/") !== -1 || fname.indexOf("\\") !== -1 || /[\x00-\x1f]/.test(fname)) {
+      return _jsonResponse({ok: false, error: "invalid filename"});
+    }
+  }
   try {
     switch (action) {
       case "ping":
@@ -373,10 +427,10 @@ function handleBridgeRequest(req) {
       case "cleanup":
         return _handleCleanup(folderId, req);
       default:
-        return _jsonResponse({ok: false, error: "unknown action: " + action});
+        return _jsonResponse({ok: false, error: "unknown action"});
     }
   } catch (err) {
-    return _jsonResponse({ok: false, error: String(err)});
+    return _jsonResponse({ok: false, error: "internal_error"});
   }
 }
 
@@ -388,22 +442,10 @@ function doPost(e) {
     var req = JSON.parse(e.postData.contents);
     return handleBridgeRequest(req);
   } catch (err) {
-    return _jsonResponse({ok: false, error: String(err)});
+    return _jsonResponse({ok: false, error: "internal_error"});
   }
 }
 
 function doGet(e) {
-  try {
-    if (e && e.parameter && e.parameter.p) {
-      var raw = Utilities.newBlob(Utilities.base64DecodeWebSafe(e.parameter.p)).getDataAsString();
-      var req = JSON.parse(raw);
-      return handleBridgeRequest(req);
-    }
-    if (e && e.parameter && e.parameter.action) {
-      return handleBridgeRequest(e.parameter);
-    }
-    return _jsonResponse({ok: false, error: "missing action or payload"});
-  } catch (err) {
-    return _jsonResponse({ok: false, error: String(err)});
-  }
+  return HtmlService.createHtmlOutput('<!doctype html><html><head><title>Status</title></head><body><h1>200 OK</h1><p>Service operational.</p></body></html>');
 }

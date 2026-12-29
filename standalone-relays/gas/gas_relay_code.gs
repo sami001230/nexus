@@ -9,6 +9,62 @@ function _isUnconfiguredAuthKey(k) {
 
 function _isHttpUrl(s) { var l = String(s || "").toLowerCase(); return l.indexOf("http://") === 0 || l.indexOf("https://") === 0; }
 function _isGasLoop(s) { var l = String(s || "").toLowerCase(); return l.indexOf("http://script.google.com/macros/") === 0 || l.indexOf("https://script.google.com/macros/") === 0; }
+
+function _isBlockedSSRFUrl(u) {
+  var s = String(u || "").trim();
+  if (!_isHttpUrl(s)) return true;
+  if (_isGasLoop(s)) return true;
+  var m = s.match(/^https?:\/\/([^\/:?#]+)/i);
+  if (!m) return true;
+  var host = m[1].toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+  if (!host) return true;
+  if (host === "localhost" || host === "localhost.localdomain" || host === "ip6-localhost" || host === "ip6-loopback" ||
+      host === "metadata" || host === "metadata.google.internal" || host === "metadata.goog" ||
+      host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".localhost")) {
+    return true;
+  }
+  // IPv6 literals
+  if (host.indexOf(":") !== -1) {
+    if (host === "::" || host === "::1" || host.indexOf("fe80:") === 0 || host.indexOf("fc") === 0 || host.indexOf("fd") === 0 || host.indexOf("ff") === 0 || host.indexOf("2001:db8:") === 0 || host.indexOf("2001:0db8:") === 0 || host.indexOf("::ffff:") === 0 || host.indexOf("100::") === 0 || host.indexOf("2002:") === 0 || host.indexOf("64:ff9b:") === 0) {
+      return true;
+    }
+    return false;
+  }
+  // Reject non-canonical numeric IPv4 (octal/hex/integer/short dotted)
+  if (/^(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+)){0,3}$/i.test(host)) {
+    var parts = host.split(".");
+    if (parts.length !== 4) return true;
+    var nums = [];
+    for (var i = 0; i < 4; i++) {
+      if (!/^\d+$/.test(parts[i]) || (parts[i].length > 1 && parts[i].charAt(0) === "0")) return true;
+      var n = parseInt(parts[i], 10);
+      if (n < 0 || n > 255) return true;
+      nums.push(n);
+    }
+    var a = nums[0], b = nums[1];
+    if (a === 0 || a === 10 || a === 127 || a >= 224) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true;
+  }
+  return false;
+}
+
+function _checkReplay(req) {
+  if (!req || req.ts === undefined || !req.nonce) return false;
+  var now = Math.floor(Date.now() / 1000);
+  var ts = parseInt(String(req.ts), 10);
+  if (isNaN(ts) || Math.abs(now - ts) > 120) return false;
+  try {
+    var cache = CacheService.getScriptCache();
+    var key = "nl_nonce_" + String(req.nonce).slice(0, 64);
+    if (cache.get(key)) return false;
+    cache.put(key, "1", 150);
+  } catch (e) {}
+  return true;
+}
 var _FORBIDDEN_HDRS = {
   "host": 1, "content-length": 1, "connection": 1, "proxy-connection": 1,
   "keep-alive": 1, "transfer-encoding": 1, "upgrade": 1, "te": 1, "trailer": 1,
@@ -34,7 +90,7 @@ function _buildFetchOpts(req) {
     method: method,
     headers: cleanHeaders,
     muteHttpExceptions: true,
-    followRedirects: req.r !== false,
+    followRedirects: false,
     validateHttpsCertificates: true,
     escaping: false
   };
@@ -70,14 +126,22 @@ function _maybeGzipBytes(rawBytes) {
 
 function _bumpQuota(delta) {
   var qc = 0;
+  var lock = null;
+  var locked = false;
   try {
+    lock = LockService.getScriptLock();
+    locked = lock.tryLock(2000);
     var props = PropertiesService.getScriptProperties();
     var today = Utilities.formatDate(new Date(), "UTC", "yyyyMMdd");
     var storedDay = props.getProperty("nx_q_day");
     var inc = (typeof delta === "number") ? delta : 1;
     qc = (storedDay === today ? (parseInt(props.getProperty("nx_q_cnt") || "0", 10) || 0) : 0) + inc;
     props.setProperties({"nx_q_day": today, "nx_q_cnt": String(qc)}, false);
-  } catch (qErr) {}
+  } catch (qErr) {} finally {
+    if (lock && locked) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
   return qc;
 }
 
@@ -101,8 +165,7 @@ function _handleBatch(items, compact) {
     var item = items[i];
     if (!item || typeof item !== "object") { errMap[i] = "bad_item"; continue; }
     var u = item.url || item.u || "";
-    if (!u || typeof u !== "string" || !_isHttpUrl(u)) { errMap[i] = "invalid_url"; continue; }
-    if (_isGasLoop(u)) { errMap[i] = "loop_detected"; continue; }
+    if (!u || typeof u !== "string" || _isBlockedSSRFUrl(u)) { errMap[i] = "blocked_url"; continue; }
     try {
       var opts = _buildFetchOpts(item);
       opts.url = u;
@@ -110,7 +173,7 @@ function _handleBatch(items, compact) {
       fetchIdx.push(i);
       fetchMethods.push(String(item.method || item.m || "GET").toUpperCase());
     } catch (e) {
-      errMap[i] = String(e);
+      errMap[i] = "bad_request";
     }
   }
   var responses = [];
@@ -134,7 +197,7 @@ function _handleBatch(items, compact) {
           }
           responses[j] = UrlFetchApp.fetch(fUrl, fOpts);
         } catch (sErr) {
-          errMap[fetchIdx[j]] = String(sErr);
+          errMap[fetchIdx[j]] = "fetch_failed";
           responses[j] = null;
         }
       }
@@ -154,7 +217,7 @@ function _handleBatch(items, compact) {
         try {
           results.push(_packResp(resp, compact, qc));
         } catch (pErr) {
-          results.push({ok: false, s: 502, e: String(pErr), error: String(pErr)});
+          results.push({ok: false, s: 502, e: "pack_failed", error: "pack_failed"});
         }
       }
     }
@@ -182,6 +245,9 @@ function handleRelay(req) {
   if (!clientKey || !_constantTimeEqualSHA256(clientKey, AUTH_KEY)) {
     return ContentService.createTextOutput(JSON.stringify({ok: false, s: 403, e: "unauthorized", error: "unauthorized"})).setMimeType(ContentService.MimeType.JSON);
   }
+  if (!_checkReplay(req)) {
+    return ContentService.createTextOutput(JSON.stringify({ok: false, s: 403, e: "replay_detected", error: "replay_detected"})).setMimeType(ContentService.MimeType.JSON);
+  }
   if (req.ping) {
     return ContentService.createTextOutput(JSON.stringify({ok: true, s: 200, status: 200, b: "", body_b64: ""})).setMimeType(ContentService.MimeType.JSON);
   }
@@ -189,11 +255,8 @@ function handleRelay(req) {
     return _handleBatch(req.q, req.c === 1);
   }
   var targetUrl = req.url || req.u || "https://www.google.com/generate_204";
-  if (!_isHttpUrl(targetUrl)) {
-    return ContentService.createTextOutput(JSON.stringify({ok: false, s: 400, e: "invalid_url", error: "invalid_url"})).setMimeType(ContentService.MimeType.JSON);
-  }
-  if (_isGasLoop(targetUrl)) {
-    return ContentService.createTextOutput(JSON.stringify({ok: false, s: 400, e: "loop_detected", error: "loop_detected"})).setMimeType(ContentService.MimeType.JSON);
+  if (_isBlockedSSRFUrl(targetUrl)) {
+    return ContentService.createTextOutput(JSON.stringify({ok: false, s: 400, e: "blocked_url", error: "blocked_url"})).setMimeType(ContentService.MimeType.JSON);
   }
   var params = _buildFetchOpts(req);
   var resp = UrlFetchApp.fetch(targetUrl, params);
@@ -210,24 +273,12 @@ function doPost(e) {
     var req = JSON.parse(e.postData.contents);
     return handleRelay(req);
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ok: false, s: 502, e: String(err), error: String(err)})).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({ok: false, s: 502, e: "internal_error", error: "internal_error"})).setMimeType(ContentService.MimeType.JSON);
   }
 }
 
 function doGet(e) {
-  if (_isUnconfiguredAuthKey(AUTH_KEY)) {
-    return ContentService.createTextOutput(JSON.stringify({ok: false, s: 500, e: "auth_key_not_configured", error: "AUTH_KEY is empty or default placeholder; fail-closed refusal"})).setMimeType(ContentService.MimeType.JSON);
-  }
-  try {
-    if (e && e.parameter && e.parameter.p) {
-      var raw = Utilities.newBlob(Utilities.base64DecodeWebSafe(e.parameter.p)).getDataAsString();
-      var req = JSON.parse(raw);
-      return handleRelay(req);
-    }
-    return ContentService.createTextOutput(JSON.stringify({ok: false, s: 403, e: "unauthorized", error: "unauthorized"})).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ok: false, s: 502, e: String(err), error: String(err)})).setMimeType(ContentService.MimeType.JSON);
-  }
+  return HtmlService.createHtmlOutput('<!doctype html><html><head><title>Status</title></head><body><h1>200 OK</h1><p>Service operational.</p></body></html>');
 }
 
 function authorizeUrlFetch() {

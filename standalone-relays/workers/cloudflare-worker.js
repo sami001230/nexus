@@ -1,4 +1,4 @@
-// module: protocol.js
+// src/protocol.js
 var MAGIC_0 = 78;
 var MAGIC_1 = 80;
 var PROTOCOL_VERSION = 2;
@@ -516,7 +516,7 @@ async function decodeAndVerifyReverseCtrlBody(keys, sessionID, body) {
   return { relayID, proof };
 }
 
-// module: decoy.js
+// src/decoy.js
 var ENDPOINT_HEARTBEAT = "wp_heartbeat";
 var ENDPOINT_COMMENTS = "wp_comments";
 var ENDPOINT_OEMBED = "wp_oembed";
@@ -665,7 +665,7 @@ function buildCarrierRequest(baseUrl, b64urlPayload, endpointKind = null, nowSec
   const headers = {
     Accept: "application/json, text/javascript, */*; q=0.01",
     "Accept-Language": "en-US,en;q=0.9",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
     "X-Requested-With": "XMLHttpRequest",
     Referer: `${base}/wp-admin/post.php?post=142&action=edit`
   };
@@ -912,7 +912,7 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-// module: ssrf.js
+// src/ssrf.js
 var BLOCKED_HOSTNAMES = /* @__PURE__ */ new Set([
   "localhost",
   "localhost.localdomain",
@@ -1053,6 +1053,15 @@ function isBlockedIPv6Groups(g) {
     const reason = isBlockedIPv4Bytes(v4);
     if (reason) return "6to4-" + reason;
   }
+  if (g[0] === 0x2001 && g[1] === 0x0db8) {
+    return "documentation";
+  }
+  if (g[0] === 0x2001 && g[1] === 0x0000) {
+    return "teredo";
+  }
+  if (g[0] === 0x0100 && g[1] === 0 && g[2] === 0 && g[3] === 0) {
+    return "discard";
+  }
   if ((g[0] & 65024) === 64512) {
     return "ula";
   }
@@ -1129,10 +1138,35 @@ async function validateTargetHost(host, port, options = {}) {
     }
     return { allowed: true, dialHost: ips[0], originalHost: trimmed };
   }
-  return { allowed: true, dialHost: trimmed, originalHost: trimmed };
+  return { allowed: false, reason: "dns resolver unavailable" };
 }
 
-// module: relay-core.js
+
+function createDoHResolver(fetchFn = globalThis.fetch) {
+  if (typeof fetchFn !== "function") return null;
+  return async (hostname) => {
+    const encoded = encodeURIComponent(hostname);
+    const ips = [];
+    for (const qtype of ["A", "AAAA"]) {
+      const resp = await fetchFn(`https://cloudflare-dns.com/dns-query?name=${encoded}&type=${qtype}`, {
+        headers: { accept: "application/dns-json" }
+      });
+      if (!resp || !resp.ok) continue;
+      const data = await resp.json();
+      if (data && Array.isArray(data.Answer)) {
+        const wantType = qtype === "A" ? 1 : 28;
+        for (const ans of data.Answer) {
+          if (ans && ans.type === wantType && typeof ans.data === "string") {
+            ips.push(ans.data.trim());
+          }
+        }
+      }
+    }
+    return ips;
+  };
+}
+
+// src/relay-core.js
 var MAX_STREAMS_PER_SESSION = 32;
 var SESSION_IDLE_MS = 180 * 1e3;
 var MAX_SOCKET_SLICE_BYTES = 6e4;
@@ -2069,7 +2103,7 @@ function waitForSessionDownlink(session, ms) {
   });
 }
 
-// module: cloudflare-worker.js
+// src/cloudflare-worker.js
 var cachedCloudflareConnect = null;
 async function getCloudflareSocketConnect(env, adapters) {
   if (adapters && typeof adapters.dialTcp === "function") {
@@ -2118,7 +2152,8 @@ function parseRelayConfigFromEnv(env = {}) {
     upstreamSecret: env.UPSTREAM_SECRET || "",
     upstreamRelayID: env.UPSTREAM_RELAY_ID || "",
     downlinkWaitMs: env.DOWNLINK_WAIT_MS !== void 0 ? Number(env.DOWNLINK_WAIT_MS) : 25,
-    allowPrivateForTest: env.ALLOW_PRIVATE_FOR_TEST === "true" || env.__ALLOW_PRIVATE_FOR_TEST === true,
+    allowPrivateForTest: env.__ALLOW_PRIVATE_FOR_TEST === true,
+    decoyOrigin: env.DECOY_ORIGIN || "https://example.com",
     siteName: env.SITE_NAME || "Editorial Journal & Studio Archive"
   };
 }
@@ -2152,7 +2187,7 @@ var PHPBridgeSessionDO = class {
       dialTcp,
       sendDatagram: this.adapters.sendDatagram || null,
       upstreamFetch,
-      resolveDns: this.adapters.resolveDns || this.env.__TEST_RESOLVE_DNS || null
+      resolveDns: this.adapters.resolveDns || this.env.__TEST_RESOLVE_DNS || (upstreamFetch ? createDoHResolver(upstreamFetch) : null)
     });
     return this.engine;
   }

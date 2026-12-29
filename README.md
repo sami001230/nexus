@@ -61,7 +61,17 @@ nexus uninstall   # Clean removal of service, binaries & managed configs
 
 ---
 
-## Downloads (`v2.1.1`)
+## What's New in `v3.2.0`
+
+- **Security & Cryptography:** Upgraded Zeron DNS Pico/Nano framing to ChaCha20 with 64-bit HMAC-SHA256 authentication and random-seeded nonces; fail-closed SSH host-key verification by default; hardened `nexusnaive` with bounded GCM nonce replay cache, cached AEAD, uTLS Chrome handshake, and mux mutex guards.
+- **Core & Mesh Stability:** Fixed `singboxengine` UDP/QUIC cleanup and TUIC IPv4/IPv6/domain address framing; fixed Mesh LAN E2E file transfer discovery and chunk fanout fallback; capped `mierustream` handshake concurrency and `stealthstream` accept channel wait.
+- **Android & Windows:** Android `targetSdkVersion=35`, 16KB page-aligned native libraries, APK Signature Scheme v2+v3, legacy native library extraction (`extractNativeLibs="true"`), and IPv6 TUN blackhole prevention; Windows GUI manifest updated to `asInvoker` (no forced UAC for proxy mode).
+- **Flutter Client:** Non-destructive atomic subscription updates (parse/validate before database transaction), 5 MiB subscription body cap, `http`/`https` allowlist for notice URLs, improved light-mode contrast, and protocol-switch state cleanup.
+- **Standalone Relays & Web Panel:** Mandatory `ts`+`nonce` replay protection, benign HTML `doGet` decoys, IPv6 SSRF guards, and 2 MiB XDrive chunk caps; synced `Chrome/134` worker UA; fixed Anti-DPI visual preset persistence, plaintext `socks`/`http` scoring, 24h IP ban duration, cookie-only auth, CSPRNG secrets, FA/RTL translations, and toast positioning.
+
+---
+
+## Downloads (`v3.2.0`)
 
 All release assets are published on **[GitHub Releases](https://github.com/sami001230/nexus/releases/latest)** with mandatory integrity files:
 
