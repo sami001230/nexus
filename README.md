@@ -61,17 +61,17 @@ nexus uninstall   # Clean removal of service, binaries & managed configs
 
 ---
 
-## What's New in `v3.2.1`
+## What's New in `v3.2.2`
 
-- **Security & Cryptography:** Upgraded Zeron DNS Pico/Nano framing to ChaCha20 with 64-bit HMAC-SHA256 authentication and random-seeded nonces; fail-closed SSH host-key verification by default; hardened `nexusnaive` with bounded GCM nonce replay cache, cached AEAD, uTLS Chrome handshake, and mux mutex guards.
-- **Core & Mesh Stability:** Fixed `singboxengine` UDP/QUIC cleanup and TUIC IPv4/IPv6/domain address framing; fixed Mesh LAN E2E file transfer discovery and chunk fanout fallback; capped `mierustream` handshake concurrency and `stealthstream` accept channel wait.
-- **Android & Windows:** Android `targetSdkVersion=35`, 16KB page-aligned native libraries, APK Signature Scheme v2+v3, legacy native library extraction (`extractNativeLibs="true"`), and IPv6 TUN blackhole prevention; Windows GUI manifest updated to `asInvoker` (no forced UAC for proxy mode).
-- **Flutter Client:** Non-destructive atomic subscription updates (parse/validate before database transaction), 5 MiB subscription body cap, `http`/`https` allowlist for notice URLs, improved light-mode contrast, and protocol-switch state cleanup.
-- **Standalone Relays & Web Panel:** Mandatory `ts`+`nonce` replay protection, benign HTML `doGet` decoys, IPv6 SSRF guards, and 2 MiB XDrive chunk caps; synced `Chrome/134` worker UA; fixed Anti-DPI visual preset persistence, plaintext `socks`/`http` scoring, 24h IP ban duration, cookie-only auth, CSPRNG secrets, FA/RTL translations, and toast positioning.
+- **Zeron Apocalypse National-Intranet (NIN) Resilience:** Hardened mid-stream failover and poisoned-resolver quarantine so tunnels stay alive when primary resolvers are killed mid-transfer, public DNS is blocked, and recursive resolvers enforce strict `A`-only `512B` limits with `0x20` case scrambling, packet loss, and sinkhole injection. Fixed `promoteResolverToPrimary`, E2E AEAD validation on local stub resolvers, adaptive cooldown recovery, and `BackupResolvers` loopback isolation.
+- **Zeron All-Iran CIDR Scanner & Automatic Direct-IP Fallback:** Sweeps all 91 deduplicated Iran IPv4 CIDR ranges (`TargetASN: "all"`, `PhaseMode: "both"`) excluding blocked foreign public DNS (`8.8.8.8`, `1.1.1.1`, etc.); automatically falls back to direct IP (Stealth L7 zero-SNI TLS, then UDP/TCP `:53`) when recursive DNS fails outside blackout mode; verified end-to-end across all 7 record types (`a`, `aaaa`, `txt`, `cname`, `mx`, `srv`, `auto`).
+- **ShiroKhorshid Double-Verified Clean-IP Scanner:** Added a second TLS confirmation handshake inside `ScanUntilTarget` to eliminate transient/flaky edges (**100.0%** re-dial success rate across 3 live rounds) and expanded `IsDomesticOrBanned` to exclude `217.218.0.0/16` and additional domestic ISP prefixes so only genuine international CDN edge IPs are selected.
+- **Proprietary XHTTP Over CDN & Zero-Env Edge Workers:** Full streaming XHTTP transport support behind CDNs (flush-safe, post-quantum E2E option), plus simplified zero-environment-variable `WORKER_CONFIG` deployment for standalone Cloudflare and ArvanCloud workers.
+- **Cross-Platform Integrity:** Android `targetSdkVersion=35`, 16KB page-aligned native libraries, APK Signature Scheme v2+v3; Windows x64 desktop bundle & CLI; Linux `amd64`/`arm64` server binaries with LF-normalized `SHA256SUMS.txt` and `core-manifest.json`.
 
 ---
 
-## Downloads (`v3.2.1`)
+## Downloads (`v3.2.2`)
 
 All release assets are published on **[GitHub Releases](https://github.com/sami001230/nexus/releases/latest)** with mandatory integrity files:
 
