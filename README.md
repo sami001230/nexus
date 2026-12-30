@@ -12,6 +12,8 @@
 
 **English** · [فارسی](./README.fa.md) · [Русский](./README.ru.md) · [中文](./README.zh.md) · [العربية](./README.ar.md)
 
+**[Web Panel Visual Guide (EN / FA) →](./docs/PANEL_GUIDE.md)**
+
 </div>
 
 ---

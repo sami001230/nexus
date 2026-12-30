@@ -14,6 +14,8 @@
 
 [English](./README.md) · **فارسی** · [Русский](./README.ru.md) · [中文](./README.zh.md) · [العربية](./README.ar.md)
 
+**[راهنمای تصویری پنل وب (فارسی / انگلیسی) ←](./docs/PANEL_GUIDE.md)**
+
 </div>
 
 ---
