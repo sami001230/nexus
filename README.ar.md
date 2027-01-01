@@ -1,14 +1,22 @@
 <div align="center" dir="rtl">
 
-<img src="./assets/social-preview.png" alt="NexusLink — حزمة الأنفاق المشفّرة وشبكة P2P Mesh منخفضة الكمون" width="100%" />
+<img src="./assets/social-preview.png" alt="NexusLink — منصة الأنفاق المشفرة متعددة البروتوكولات وشبكة P2P Mesh" width="100%" />
 
 # NexusLink
 
-**حزمة أنفاق مشفّرة ذاتية الاستضافة (Self-Hosted) وشبكة P2P Mesh (`MagicDNS` + توافق Tailscale LocalAPI) منخفضة الكمون للألعاب والشبكات على Linux (`amd64`/`arm64`/`armv7`/`386`) و Windows و Android.**
+### الجيل الجديد من الأنفاق المشفرة متعددة البروتوكولات، شبكة P2P Mesh ولوحة التحكم المؤسسية
 
-تثبيت بأمر واحد أو عبر Docker Compose مع تحقق إلزامي عبر `SHA-256`، وشهادة HTTPS تلقائية من Caddy، ودعم Cloudflare Zero Trust، وأنفاق SSH، وتحديث مستقل للنواة (`core-manifest.json`)، ومحرك DNS منخفض التذبذب للألعاب.
+**مصمم لأقصى درجات الصمود تحت القيود الشديدة، ألعاب منخفضة الكمون، التشغيل خلف CDN والوسائط السحابية المجانية، وشبكة P2P بدون إعدادات معقدة — على Linux وWindows وAndroid.**
 
-[English](./README.md) · [فارسی](./README.fa.md) · [Русский](./README.ru.md) · [中文](./README.zh.md) · **العربية**
+[![أحدث إصدار](https://img.shields.io/github/v/release/sami001230/nexus?style=for-the-badge&color=008771)](https://github.com/sami001230/nexus/releases/latest)
+[![إجمالي التنزيلات](https://img.shields.io/github/downloads/sami001230/nexus/total?style=for-the-badge&color=2563eb)](https://github.com/sami001230/nexus/releases)
+[![المنصات](https://img.shields.io/badge/Platforms-Linux%20%7C%20Windows%20%7C%20Android-0ea5e9?style=for-the-badge)](https://github.com/sami001230/nexus/releases/latest)
+[![تحديثات Delta](https://img.shields.io/badge/Android%20OTA-NXDELTA1%20Smart%20Patch-f59e0b?style=for-the-badge)](https://github.com/sami001230/nexus/releases/latest)
+[![SHA-256](https://img.shields.io/badge/Integrity-SHA--256%20Verified-22c5e9?style=for-the-badge)](./SECURITY.md)
+
+[English](./README.md) · [فارسی](./README.fa.md) · **العربية** · [Русский](./README.ru.md) · [中文](./README.zh.md)
+
+**[تنزيل الإصدار `v3.2.4` ←](https://github.com/sami001230/nexus/releases/latest)** &nbsp;|&nbsp; **[دليل لوحة التحكم المصور ←](./docs/PANEL_GUIDE.md)** &nbsp;|&nbsp; **[الوسائط المجانية المستقلة ←](./standalone-relays/README.md)**
 
 </div>
 
@@ -16,40 +24,34 @@
 
 <div dir="rtl">
 
-## التثبيت السريع على Linux (`amd64`/`arm64`/`armv7`/`386`) أو Docker
+## لماذا NexusLink؟
+
+| الميزة | التفاصيل |
+| :--- | :--- |
+| **نواة متعددة البروتوكولات** | دعم **XHTTP خلف CDN** (مع تشفير ما بعد الكم)، **StealthWG**، **StealthTCP**، **ShadowTLS**، **MieruStream**، **OLCRTC**، **H2MASQUE** و**ShiroKhorshid**. |
+| **نفق DNS لحالات الانقطاع (`Zeron`)** | ماسح CIDR مدمج، ترقية تلقائية سريعة إلى **DNS-over-TCP** عند فقدان حزم UDP، تكرار انتقائي للحزم الحرجة، وتوافق `A`-only `512B`. |
+| **وسائط سحابية مجانية (`XDrive Mux v5`)** | نفق عبر **Google Drive** مع تضمين الحزم الصغيرة في البيانات الوصفية، بالإضافة إلى سكربتات جاهزة لـ **Cloudflare/ArvanCloud Workers** و**Google Apps Script** و**PHP/WordPress**. |
+| **شبكة `NexusMesh` P2P** | شبكة LAN افتراضية مشفرة (`100.64.0.0/10`) مع اختراق Symmetric NAT، وتجميع حزم **Split-HTTP DERP**، وتغليف DTLS، وتوجيه متعدد القفزات، وتشخيص فوري. |
+| **تحديثات Android Delta (`NXDELTA1`)** | رقع ثنائية أصغر بنسبة **33%–39%** ومحققة بـ `SHA-256` مع توقيع `v2 + v3`. |
+
+## التثبيت السريع للخادم (Linux VPS)
 
 </div>
 
 ```bash
-# التثبيت السريع مع التحقق الإلزامي عبر SHA-256
 curl -fsSL https://raw.githubusercontent.com/sami001230/nexus/main/install.sh | sudo bash
-
-# أو التشغيل عبر Docker Compose
-docker compose up -d
 ```
 
 <div dir="rtl">
 
-- HTTPS تلقائي مع ربط اللوحة بـ `127.0.0.1` وإغلاق المنفذ المباشر: `--domain edge.example.com`
-- تفعيل Cloudflare Zero Trust: `--cf-token <TOKEN>`
-- أداة الإدارة عبر الطرفية: **`nexus`** (`status`, `info`, `logs`, `restart`, `update`, `uninstall`).
+## التنزيلات الرسمية (`v3.2.4`)
 
-## تحميل الإصدارات (`v2.1.1`)
-
-جميع الملفات الـ 25 متوفرة على [صفحة الإصدار v2.1.1](https://github.com/sami001230/nexus/releases/latest):
-
-| المنصة | المعمارية | الملف |
+| المنصة | المعمارية | الرابط المباشر |
 | :--- | :--- | :--- |
-| **خادم Linux** | `amd64` / `arm64` / `armv7` / `386` | [`nexuslink-server-linux-amd64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-amd64.gz) · [`arm64`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-arm64.gz) · [`armv7`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-armv7.gz) · [`386`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-386.gz) |
-| **تطبيق سطح المكتب Linux** | `x64` | [`nexuslink-linux-x64.tar.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-linux-x64.tar.gz) |
-| **تطبيق Windows** | `x64` (`NexusLink.exe` + `app/`) | [`nexuslink-windows-x64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip) |
-| **تطبيق Android** | `arm64-v8a` / `Universal` | [`nexuslink-android-arm64-v8a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-arm64-v8a.apk) · [`universal`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-universal.apk) |
-| **تحديث النواة والتحقق** | `الكل` | [`core-manifest.json`](https://github.com/sami001230/nexus/releases/latest/download/core-manifest.json) · [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) |
-
-## الأمان والاختبارات والمجتمع
-
-- [SECURITY.md](./SECURITY.md) · [PRIVACY.md](./PRIVACY.md) · [CHANGELOG.md](./CHANGELOG.md)
-- أداة قياس الكمون والتذبذب القابلة لإعادة الإنتاج: [`benchmarks/run_benchmark.sh`](./benchmarks/run_benchmark.sh)
-- النقاشات والدعم: [GitHub Discussions](https://github.com/sami001230/nexus/discussions)
+| **Android** *(موصى به)* | `arm64-v8a` | [`nexuslink-android-arm64-v8a.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-arm64-v8a.apk) |
+| **Android** *(شامل)* | `Universal` | [`nexuslink-android-universal.apk`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-android-universal.apk) |
+| **Windows Desktop** | `x64` | [`nexuslink-windows-x64.zip`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-windows-x64.zip) |
+| **Linux Server** | `amd64` / `arm64` | [`amd64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-amd64.gz) · [`arm64.gz`](https://github.com/sami001230/nexus/releases/latest/download/nexuslink-server-linux-arm64.gz) |
+| **التحقق وOTA** | الكل | [`SHA256SUMS.txt`](https://github.com/sami001230/nexus/releases/latest/download/SHA256SUMS.txt) · [`core-manifest.json`](https://github.com/sami001230/nexus/releases/latest/download/core-manifest.json) |
 
 </div>

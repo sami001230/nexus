@@ -2,6 +2,26 @@
 
 All notable binary releases of **NexusLink** are documented in this file.
 
+## [v3.2.4] - 2027-01-01
+
+### Added & Upgraded
+- **XDrive `Mux v5`:** Added `inline_small_objects` Drive metadata packing, per-device `clientID + runID` downlink namespacing, generation-bound HKDF AEAD keys, embedded first-bytes on stream open, deferred non-blocking cleanup loop, and adaptive polling window with `429`/`503` backoff.
+- **Zeron DNS Tunnel Hardening (Zero-Regression):** Faster DNS-over-TCP promotion under heavy UDP loss with automatic UDP recovery probing, selective packet duplication for critical small control/retransmit frames, sustained-volume pacing, and mutex-free hot-path I/O.
+- **NexusMesh P2P Overlay Overhaul:** Batched Split-HTTP DERP uplink (`X-Edge-Batch: 1`), unicast `X-Edge-Target` forwarding, DTLS-cloaked `NXDR` UDP relay framing, winning-socket `bestConn` binding for symmetric NAT, paced Punchy spray waves, loop-free multi-hop `SelectForwardNextHop`, `LazyPeerManager` idle throttling, and dual-STUN diagnostics + live telemetry.
+- **Core Transport Stability & Anti-DPI Hardening:** Upgraded `ShadowTLS` (Go TLS 1.3 donor pool + 3-strike cooldown softening), `PHPBridge` (`WriteDeadline` wakeup + idle session reaper), `MieruStream` (20s UDP NAT keepalive + HoL stall fix + `ControlSocketProtect`), `OLCRTC` (instant deadline wakeup + 15s/35s ICE timeouts), `StealthStream` (2.5s handshake + strict ASCII low-entropy validation), `Opulent`, and `StealthWG` (RFC 7983 DTLS record-length preservation).
+- **Android Delta Patches (`NXDELTA1`):** Verified `v3.2.3 → v3.2.4` binary patches (**33.7%–39.4% smaller**) for all 4 Android APK variants.
+
+---
+
+## [v3.2.3] - 2027-01-01
+
+### Added & Fixed
+- **Strict SNI Rejection (`GetCertificate`):** Active probing with direct IP or mismatched SNI on StealthTCP, XHTTP, WSS, and H2MASQUE is rejected with zero certificate leak.
+- **Core Transport Stability:** Hardened StealthWG UDP keepalives & port rotation, XHTTP HTTP/2 recovery & zombie reaper, StealthTCP idle keepalive, ShadowTLS handshake semaphore DoS protection, and CDN anti-filtering hardening.
+- **Android Delta OTA (`NXDELTA1`):** Introduced verified incremental APK binary patching (`v3.2.2 → v3.2.3`).
+
+---
+
 ## [v2.1.1] - 2026-12-22
 
 ### Added
